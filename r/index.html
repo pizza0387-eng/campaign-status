@@ -9,46 +9,95 @@
 <link rel="icon" href="data:,">
 <title>순위 기록</title>
 <style>
-:root{--ink:#1a1a1a;--ink2:#4d4d4d;--ink3:#6e6e6e;--line:#e3e3e3;--bg:#f4f4f4;--card:#fff}
+:root{--ink:#1a1a1a;--ink2:#4d4d4d;--ink3:#6e6e6e;--line:#e3e3e3;--bg:#f4f4f4;--card:#fff;--soft:#f1f1f1;
+      --dark:#111827;--dark2:#1f2937;--green:#03c75a;--greent:#08733a;--greenbg:#e9f9f0;--greenln:#8fd9b0}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
-.wrap{max-width:520px;margin:0 auto;padding:22px 16px 40px}
-#app{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px 26px}
-.brand{font-size:12px;color:var(--ink3);letter-spacing:.02em}
-.store{font-size:21px;font-weight:800;line-height:1.35;margin:2px 0 0;overflow-wrap:anywhere}
-.kwsel{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
-.kwsel span{font-size:12.5px;color:var(--ink3);margin-right:2px}
-.kwsel button{font:inherit;font-size:14px;font-weight:700;padding:7px 14px;border-radius:99px;border:1px solid #d0d0d0;background:#fff;color:var(--ink2);cursor:pointer;max-width:100%;overflow-wrap:anywhere}
-.kwsel button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.kw{border:1px solid var(--line);border-radius:16px;padding:16px 14px 12px;margin-top:12px}
+.wrap{max-width:520px;margin:0 auto}
+#app{background:var(--bg);min-height:100vh}
+@media (min-width:560px){
+  .wrap{padding:22px 0 40px}
+  #app{min-height:0;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+}
+.lead{margin:0;padding:40px 18px;font-size:13px;color:var(--ink3)}
+
+/* 맨 위 띠 — 회사 색(짙은 먹색 바탕 + 초록 조각 하나 · 홈페이지 로고와 같은 꼴) */
+.hero{background:linear-gradient(160deg,var(--dark),var(--dark2));color:#fff;padding:20px 18px 16px}
+.brand{display:flex;align-items:center;gap:6px;font-size:11.5px;color:rgba(255,255,255,.82);letter-spacing:.03em}
+.mk{flex:none;display:block;width:13px;height:13px}
+.store{font-size:21px;font-weight:800;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+.when{font-size:12px;opacity:.85;margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+.tiles div{background:rgba(255,255,255,.12);border-radius:11px;padding:8px 10px;min-width:0}
+.tiles small{display:block;font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles b{display:block;font-size:19px;line-height:1.35;font-variant-numeric:tabular-nums}
+
+/* 단추 줄 — 한 줄 · 넘치면 옆으로 밀어 봄 */
+.kwsel{position:relative;display:flex;gap:6px;overflow-x:auto;padding:12px 12px 4px;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.kwsel::-webkit-scrollbar{display:none}
+.kwsel::after{content:"";flex:none;width:6px}
+.kwsel button{flex:none;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;border:1px solid #d0d0d0;background:#fff;color:var(--ink2);cursor:pointer}
+.kwsel button.on{background:var(--dark);border-color:var(--dark);color:#fff}
+
+/* 첫 화면 — 키워드 목록 한 장 */
+.lst{margin:8px 12px 0;background:var(--card);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.kr{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:11px 12px;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.kr:first-child{border-top:0}
+.kr:focus-visible{outline:2px solid var(--dark);outline-offset:-2px}
+.kn{display:block;flex:1;min-width:0}
+.kn b{font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.kn small{display:block;font-size:11.5px;color:var(--ink3)}
+.tag{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;line-height:1.5;color:var(--greent);background:var(--greenbg);border-radius:6px;padding:0 6px;margin-left:5px;vertical-align:2px}
+.sp{flex:none;display:block;width:86px;height:30px}
+.rkw{flex:none;display:flex;flex-direction:column;align-items:center}
+.rk{display:block;min-width:62px;text-align:center;font-size:21px;font-weight:800;line-height:1.45;border-radius:12px;padding:3px 6px;background:var(--soft);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk small{font-size:12px;font-weight:700;margin-left:1px}
+.rk.txt{font-size:13px;line-height:2.35}
+.rkd{font-size:10.5px;color:var(--ink3);margin-top:2px}
+.rk.t1,.big.t1{background:var(--green);color:var(--dark)}
+.rk.t2,.big.t2{background:var(--greenbg);color:var(--greent)}
+.hint{font-size:12px;color:var(--ink3);text-align:center;margin:8px 12px 0}
+@media (max-width:380px){.sp{width:68px;height:24px}}
+
+/* 키워드 자세히 */
+.kw{margin:8px 12px 0;background:var(--card);border-radius:14px;border:1px solid var(--line);padding:14px 13px 12px}
 .kwq{font-size:13.5px;color:var(--ink2);overflow-wrap:anywhere}
-.kwq b{color:var(--ink);font-size:15.5px}
-.lead{font-size:12.5px;color:var(--ink3);margin-top:12px}
-.big{font-size:54px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.big small{font-size:21px;font-weight:700;margin-left:2px}
-.big.txt{font-size:30px;line-height:1.5}
-.asof{font-size:13px;color:var(--ink3)}
+.kwq b{color:var(--ink);font-size:15px}
+.bigrow{display:flex;gap:10px;align-items:stretch;margin-top:8px}
+.big{flex:1;min-width:0;font-size:50px;font-weight:800;line-height:1.2;letter-spacing:-.02em;border-radius:14px;padding:6px 12px;background:var(--soft);color:var(--ink);font-variant-numeric:tabular-nums}
+.big small{font-size:18px;font-weight:700;margin-left:2px}
+.big.txt{display:flex;align-items:center;font-size:26px;letter-spacing:0}
+.badge{flex:none;width:118px;display:flex;flex-direction:column;justify-content:center;border:1.5px solid #c8c8c8;border-radius:14px;padding:7px 8px;text-align:center;background:var(--card)}
+.badge small{display:block;font-size:11px;color:var(--ink3);line-height:1.35}
+.badge b{display:block;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}
+.badge.t1{border-color:var(--green)}
+.badge.t1 b{color:var(--greent)}
+.badge.t2{border-color:var(--greenln)}
+.badge.t2 b{color:var(--greent)}
+.asof{font-size:12px;color:var(--ink3);margin-top:6px}
 .rng{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .rng.one{grid-template-columns:1fr}
 .rng div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--ink2)}
 .rng b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
 .spark{margin-top:12px}
-.spark svg{display:block;width:100%;height:74px}
+.spark svg{display:block;width:100%;height:80px}
 .spark .ax{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--ink3)}
 .spark .ax.c{justify-content:center}
 .lh{font-size:13px;font-weight:700;color:var(--ink2);margin:14px 0 0}
 .lh small{font-weight:500;color:var(--ink3)}
 .more{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:14px;color:var(--ink2);cursor:pointer}
-/* 날짜를 옆으로 — 한 줄에 7일, 맨 오른쪽이 가장 최근 */
-.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}
-.strip div{background:var(--bg);border-radius:8px;padding:6px 0 7px;text-align:center;min-height:62px}
+/* 날짜를 옆으로 — 한 줄에 7일, 맨 오른쪽이 가장 최근 · 칸은 숫자만(색 없음) */
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.strip div{position:relative;background:var(--bg);border-radius:8px;padding:6px 0 7px;text-align:center;min-height:62px}
 .strip div.e{background:transparent}
 .strip small{display:block;font-size:10.5px;color:var(--ink3);line-height:1.35}
 .strip b{display:block;font-size:14.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+.strip em{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9.5px;font-weight:700;line-height:1.5;color:var(--dark);background:var(--green);border-radius:6px;padding:0 5px;white-space:nowrap}
 .lg{font-size:11.5px;color:var(--ink3);margin-top:5px}
-.empty{margin-top:16px;font-size:15px;color:var(--ink2)}
-.foot{font-size:12px;color:var(--ink3);margin-top:18px;line-height:1.65}
+
+.empty{margin:16px 16px 0;font-size:15px;color:var(--ink2)}
+.foot{padding:14px 16px 24px;font-size:12px;color:var(--ink3);line-height:1.65}
 .foot p{margin:0}
 .closed{padding:90px 6px 70px;text-align:center;color:var(--ink2)}
 .closed b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
@@ -66,6 +115,7 @@ const DAY = 864e5;
 const FOOT = ['순위는 하루에 한 번 확인한 값입니다.',
               '검색하는 위치와 시간, 기기에 따라 직접 보시는 순위와 다를 수 있습니다.',
               '궁금한 점은 담당자에게 카톡으로 말씀해 주세요.'];
+const INK = '#111827', GREEN = '#03c75a';   // 회사 색 — 선 = 먹색 · 마지막 점 = 초록
 const app = document.getElementById('app');
 
 /* ── 작은 도구 — 글자는 전부 textContent 로만 넣는다 ── */
@@ -83,10 +133,13 @@ function svg(tag, attrs){
 const DRE = /^\d{4}-\d{2}-\d{2}$/;
 const dt = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 const add = (d, n) => new Date(d.getTime() + n * DAY);
+const iso = d => d.toISOString().slice(0, 10);
 const md = d => (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일';
+const sd = d => (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
 const rk = v => v === null ? OUT : v + '위';
 const key = v => v === null ? 1e9 : v;                    // null(OUT) = 가장 낮은 자리로 셈
 const isRank = r => r === null || (Number.isInteger(r) && r >= 1 && r <= 1000);
+const tier = v => v === null ? 't0' : v <= 3 ? 't1' : v <= 10 ? 't2' : 't0';   // 배지 색: 1~3 초록 · 4~10 옅은 초록 · 그 밖 회색
 
 /* 응답 한 키워드 → 첫 날부터 마지막 날(응답 전체의 마지막 날)까지 하루 한 칸.
    칸 = {d, v, m}: m 거짓 = 그날 값 없음(「-」) · v null = OUT */
@@ -103,7 +156,7 @@ function fill(days, lastDay){
   if (lastDay && dt(lastDay) > end) end = dt(lastDay);
   const out = [];
   for (let d = first; d <= end; d = add(d, 1)){
-    const s = d.toISOString().slice(0, 10);
+    const s = iso(d);
     out.push(got.has(s) ? {d, v: got.get(s), m: true} : {d, v: null, m: false});
   }
   return out;
@@ -114,10 +167,31 @@ function range(cells){                                    // 가장 좋은 날 ~
   const s = [...vals].sort((a, b) => key(a) - key(b)), a = s[0], b = s[s.length - 1];
   return key(a) === key(b) ? rk(a) : (a === null ? OUT : a) + ' ~ ' + rk(b);
 }
+function bestOf(cells){                                   // 가장 좋은 숫자의 칸 · 같은 순위가 여럿이면 가장 최근 날 · 숫자 없으면 null
+  let b = null;
+  for (const c of cells) if (c.m && c.v !== null && (!b || c.v <= b.v)) b = c;
+  return b;
+}
+function lastSeen(cells){
+  for (let i = cells.length - 1; i >= 0; i--) if (cells[i].m) return cells[i];
+  return null;
+}
 
-/* 선 그림 — 보이는 날 가운데 최근 28일 · 검정 선 하나 · 1위가 위 · OUT 인 날과 값 없는 날은 선이 끊김 */
+/* 키워드 순서: 대표(top 참) 먼저 받은 순서대로 → 오늘 순위 좋은 순(같으면 받은 순서) → OUT → 값 없음 */
+function prep(d){
+  const ks = d.kws.map((k, i) => {
+    const cells = fill(k.days, d.last_day);
+    return {kw: k.kw, top: k.top === true, cells, now: lastSeen(cells), i};
+  });
+  const pos = x => !x.now ? 3e9 : x.now.v === null ? 2e9 : x.now.v;
+  return ks.sort((a, b) => a.top !== b.top ? (a.top ? -1 : 1)
+                          : a.top ? a.i - b.i
+                          : (pos(a) - pos(b)) || (a.i - b.i));
+}
+
+/* 선 그림 — 보이는 날 가운데 최근 28일 · 1위가 위 · OUT 인 날과 값 없는 날은 선이 끊김 · 선 아래 옅은 채움 */
 function spark(cells){
-  const W = 300, H = 74, P = 6, nums = cells.filter(c => c.m && c.v !== null).map(c => c.v);
+  const W = 300, H = 80, P = 6, nums = cells.filter(c => c.m && c.v !== null).map(c => c.v);
   if (nums.length < 2) return null;
   const lo = Math.min(...nums), hi = Math.max(...nums), span = Math.max(hi - lo, 1);
   const x = i => P + (W - 2 * P) * i / Math.max(cells.length - 1, 1);
@@ -125,7 +199,7 @@ function spark(cells){
   const segs = []; let cur = [];
   cells.forEach((c, i) => {
     if (!c.m || c.v === null){ if (cur.length) segs.push(cur); cur = []; }
-    else cur.push(x(i).toFixed(1) + ',' + y(c.v).toFixed(1));
+    else cur.push([x(i).toFixed(1), y(c.v).toFixed(1)]);
   });
   if (cur.length) segs.push(cur);
   const box = el('div', 'spark');
@@ -133,15 +207,17 @@ function spark(cells){
   g.appendChild(svg('line', {x1: 0, y1: H - 1, x2: W, y2: H - 1, stroke: '#e3e3e3'}));
   for (const s of segs){
     if (s.length === 1){
-      const [cx, cy] = s[0].split(',');
-      g.appendChild(svg('circle', {cx, cy, r: 2, fill: '#1a1a1a'}));
+      g.appendChild(svg('circle', {cx: s[0][0], cy: s[0][1], r: 2, fill: INK}));
     } else {
-      g.appendChild(svg('polyline', {fill: 'none', stroke: '#1a1a1a', 'stroke-width': 2, 'stroke-linejoin': 'round',
-                                     'stroke-linecap': 'round', points: s.join(' ')}));
+      const pts = s.map(p => p.join(',')).join(' ');
+      g.appendChild(svg('polygon', {class: 'ar', fill: '#e9f9f0',
+                                    points: pts + ' ' + s[s.length - 1][0] + ',' + (H - 1) + ' ' + s[0][0] + ',' + (H - 1)}));
+      g.appendChild(svg('polyline', {fill: 'none', stroke: INK, 'stroke-width': 2.2, 'stroke-linejoin': 'round',
+                                     'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke', points: pts}));
     }
   }
   const last = cells[cells.length - 1];
-  if (last.m && last.v !== null) g.appendChild(svg('circle', {cx: x(cells.length - 1).toFixed(1), cy: y(last.v).toFixed(1), r: 3.5, fill: '#1a1a1a'}));
+  if (last.m && last.v !== null) g.appendChild(svg('circle', {cx: x(cells.length - 1).toFixed(1), cy: y(last.v).toFixed(1), r: 4, fill: GREEN, stroke: INK, 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke'}));
   box.appendChild(g);
   const ax = el('div', 'ax');
   ax.append(el('span', null, md(cells[0].d)), el('span', null, '위쪽 ' + lo + '위, 아래쪽 ' + hi + '위'), el('span', null, md(last.d)));
@@ -154,15 +230,46 @@ function spark(cells){
   return box;
 }
 
+/* 목록의 작은 선 — 마지막 7칸 · 칸이 모자라면 오른쪽 자리부터 · 숫자 1개면 점 · 0개면 빈 칸 */
+function mini(cells){
+  const W = 86, H = 30, P = 4, c7 = cells.slice(-7), off = 7 - c7.length;
+  const g = svg('svg', {class: 'sp', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true', focusable: 'false'});
+  const nums = c7.filter(c => c.m && c.v !== null).map(c => c.v);
+  if (!nums.length) return g;
+  const lo = Math.min(...nums), hi = Math.max(...nums);
+  const x = i => (P + (W - 2 * P) * (i + off) / 6).toFixed(1);
+  const y = v => (hi === lo ? (lo === 1 ? P : H / 2) : P + (H - 2 * P) * (v - lo) / (hi - lo)).toFixed(1);
+  const segs = []; let cur = [];
+  c7.forEach((c, i) => {
+    if (!c.m || c.v === null){ if (cur.length) segs.push(cur); cur = []; }
+    else cur.push(x(i) + ',' + y(c.v));
+  });
+  if (cur.length) segs.push(cur);
+  for (const s of segs){
+    if (s.length === 1){ const [cx, cy] = s[0].split(','); g.appendChild(svg('circle', {cx, cy, r: 2, fill: '#4b5563'})); }
+    else g.appendChild(svg('polyline', {fill: 'none', stroke: '#4b5563', 'stroke-width': 1.8, 'stroke-linejoin': 'round',
+                                        'stroke-linecap': 'round', points: s.join(' ')}));
+  }
+  const last = c7[c7.length - 1];
+  if (last.m && last.v !== null) g.appendChild(svg('circle', {class: 'dt', cx: x(c7.length - 1), cy: y(last.v), r: 3, fill: GREEN, stroke: INK, 'stroke-width': 1}));
+  return g;
+}
+function note7(cells){                                    // 목록 줄 작은 글
+  const c7 = cells.slice(-7), b = bestOf(c7);
+  const head = c7.length === 7 ? '최근 7일' : '기록 ' + c7.length + '일';
+  return b ? head + ' 최고 ' + b.v + '위' : head + ' ' + OUT;
+}
+
 /* 한 줄에 7일 · 맨 오른쪽이 가장 최근 · 모자라면 왼쪽 빈 칸 · 「밖」「-」가 있는 줄에만 그 아래 풀이 */
-function stripLine(chunk){
+function stripLine(chunk, bestDay){
   const frag = document.createDocumentFragment();
   const row = el('div', 'strip');
   for (let i = chunk.length; i < 7; i++) row.appendChild(el('div', 'e'));
   for (const c of chunk){
     const cell = el('div');
-    cell.dataset.d = c.d.toISOString().slice(0, 10);
-    cell.append(el('small', null, (c.d.getUTCMonth() + 1) + '/' + c.d.getUTCDate()),
+    cell.dataset.d = iso(c.d);
+    if (cell.dataset.d === bestDay) cell.appendChild(el('em', null, '최고'));
+    cell.append(el('small', null, sd(c.d)),
                 el('small', null, DOW[c.d.getUTCDay()]),
                 el('b', null, !c.m ? '-' : c.v === null ? '밖' : String(c.v)));
     row.appendChild(cell);
@@ -172,11 +279,11 @@ function stripLine(chunk){
   if (chunk.some(c => !c.m)) frag.appendChild(el('div', 'lg', '- = 그날 측정 없음'));
   return frag;
 }
-function stripBlock(cells){
+function stripBlock(cells, bestDay){
   const rev = [...cells].reverse(), chunks = [];
   for (let i = 0; i < rev.length; i += 7) chunks.push(rev.slice(i, i + 7).reverse());
   const box = el('div', 'lines');
-  box.appendChild(stripLine(chunks[0]));
+  box.appendChild(stripLine(chunks[0], bestDay));
   let shown = 1;
   const wrap = el('div');
   wrap.appendChild(box);
@@ -189,7 +296,7 @@ function stripBlock(cells){
     };
     label();
     btn.addEventListener('click', () => {
-      box.appendChild(stripLine(chunks[shown]));
+      box.appendChild(stripLine(chunks[shown], bestDay));
       shown += 1;
       if (shown >= chunks.length) btn.remove(); else label();
     });
@@ -198,24 +305,31 @@ function stripBlock(cells){
   return wrap;
 }
 
-function kwCard(k, lastDay){
-  const cells = fill(k.days, lastDay);
+function kwCard(k){
+  const cells = k.cells, now = k.now;
   const card = el('div', 'kw');
   const q = el('div', 'kwq', '네이버에서 ');
   q.append(el('b', null, '「' + k.kw + '」'), document.createTextNode(' 검색했을 때'));
   card.appendChild(q);
-  const seen = cells.filter(c => c.m), now = seen[seen.length - 1];
-  card.appendChild(el('div', 'lead', '가장 최근 순위'));
-  if (now.v === null) card.appendChild(el('div', 'big txt', OUT));
-  else { const b = el('div', 'big', String(now.v)); b.appendChild(el('small', null, '위')); card.appendChild(b); }
-  card.appendChild(el('div', 'asof', md(now.d) + ' 확인'));
+  const top = el('div', 'bigrow');
+  if (now.v === null) top.appendChild(el('div', 'big txt t0', OUT));
+  else { const b = el('div', 'big ' + tier(now.v), String(now.v)); b.appendChild(el('small', null, '위')); top.appendChild(b); }
+  const best = bestOf(cells), n = cells.length;
+  if (best){
+    const badge = el('div', 'badge ' + tier(best.v));
+    badge.append(el('small', null, n === 7 ? '최근 7일 최고' : n < 7 ? '기록 ' + n + '일 최고' : '최근 ' + n + '일 최고'),
+                 el('b', null, best.v + '위'), el('small', null, md(best.d)));
+    top.appendChild(badge);
+  }
+  card.appendChild(top);
+  card.appendChild(el('div', 'asof', md(now.d) + ' 순위 매일 새벽 확인'));
   const d7 = cells.slice(-7), many = cells.length > 7;
   const rng = el('div', 'rng' + (many ? '' : ' one'));
   const r1 = el('div', null, d7.length === 7 ? '최근 7일' : '기록 ' + d7.length + '일');
   r1.appendChild(el('b', null, range(d7)));
   rng.appendChild(r1);
   if (many){
-    const r2 = el('div', null, md(cells[0].d) + '부터 ' + cells.length + '일');
+    const r2 = el('div', null, md(cells[0].d) + '부터 ' + cells.length + '일간');
     r2.appendChild(el('b', null, range(cells)));
     rng.appendChild(r2);
   }
@@ -225,8 +339,55 @@ function kwCard(k, lastDay){
   const lh = el('div', 'lh', '날짜별 기록 ');
   lh.appendChild(el('small', null, '숫자는 순위입니다'));
   card.appendChild(lh);
-  card.appendChild(stripBlock(cells));
+  card.appendChild(stripBlock(cells, best ? iso(best.d) : null));
   return card;
+}
+
+function row(k, lastDay, open){
+  const b = el('button', 'kr');
+  b.type = 'button';
+  const kn = el('span', 'kn');
+  kn.appendChild(el('b', null, k.kw));
+  if (k.top) kn.appendChild(el('i', 'tag', '대표'));
+  const note = note7(k.cells);
+  kn.appendChild(el('small', null, note));
+  const v = k.now.v;
+  const rw = el('span', 'rkw');
+  const r = el('span', 'rk ' + tier(v) + (v === null ? ' txt' : ''), v === null ? OUT : String(v));
+  if (v !== null) r.appendChild(el('small', null, '위'));
+  rw.appendChild(r);
+  const late = lastDay && iso(k.now.d) !== lastDay;
+  if (late) rw.appendChild(el('span', 'rkd', sd(k.now.d)));
+  b.append(kn, mini(k.cells), rw);
+  b.setAttribute('aria-label', k.kw + (k.top ? ' 대표' : '') + ', 최근 순위 ' + rk(v) + (late ? ' ' + md(k.now.d) : '') + ', ' + note);
+  b.addEventListener('click', open);
+  return b;
+}
+
+/* 회사 로고 조각 — 흰 조각 셋 + 초록 조각 하나 */
+function mark(){
+  const g = svg('svg', {class: 'mk', viewBox: '0 0 64 64', 'aria-hidden': 'true', focusable: 'false'});
+  for (const [x, y, f] of [[4, 4, '#fff'], [4, 34, '#fff'], [34, 34, '#fff'], [36.5, 1.5, GREEN]])
+    g.appendChild(svg('rect', {x, y, width: 26, height: 26, rx: 6, fill: f}));
+  return g;
+}
+function hero(d, ks){
+  const h = el('div', 'hero'), br = el('div', 'brand');
+  br.append(mark(), '테세라마케팅 순위 기록');
+  h.append(br, el('div', 'store', d.store),
+           el('div', 'when', d.last_day ? md(dt(d.last_day)) + ' 기준 매일 새벽 확인' : '매일 새벽 확인'));
+  if (!ks.length) return h;
+  const t = el('div', 'tiles');
+  const tile = (a, b) => { const x = el('div'); x.append(el('small', null, a), el('b', null, b)); t.appendChild(x); };
+  tile('관리 키워드', ks.length + '개');
+  const inN = n => ks.filter(k => k.now && k.now.v !== null && k.now.v <= n).length;
+  if (inN(10)){ tile('10위 안', inN(10) + '개'); tile('3위 안', inN(3) + '개'); }
+  else {
+    const b = bestOf(ks.flatMap(k => k.cells.slice(-7)));
+    if (b) tile('최근 7일 최고', b.v + '위');
+  }
+  h.appendChild(t);
+  return h;
 }
 
 function foot(){
@@ -235,27 +396,41 @@ function foot(){
   return f;
 }
 
-function draw(d, idx){
-  const nodes = [el('div', 'brand', '테세라마케팅 순위 기록'), el('div', 'store', d.store)];
-  if (!d.kws.length){
+/* idx = -1 이면 「전체」(목록) · 0 이상이면 그 키워드 자세히 */
+function draw(d, ks, idx, jump){
+  const nodes = [hero(d, ks)];
+  if (!ks.length){
     nodes.push(el('p', 'empty', '아직 순위 기록이 없습니다'), foot());
     app.replaceChildren(...nodes);
     return;
   }
   const sel = el('div', 'kwsel');
-  sel.appendChild(el('span', null, '키워드'));
-  d.kws.forEach((k, i) => {
-    const b = el('button', i === idx ? 'on' : null, k.kw);
+  [-1, ...ks.keys()].forEach(i => {
+    const b = el('button', i === idx ? 'on' : null, i < 0 ? '전체' : ks[i].kw);
     b.type = 'button';
     b.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
-    b.addEventListener('click', () => draw(d, i));
+    b.addEventListener('click', () => draw(d, ks, i, false));
     sel.appendChild(b);
   });
-  nodes.push(sel, kwCard(d.kws[idx], d.last_day), foot());
+  nodes.push(sel);
+  if (idx < 0){
+    const lst = el('div', 'lst');
+    ks.forEach((k, i) => lst.appendChild(row(k, d.last_day, () => draw(d, ks, i, true))));
+    nodes.push(lst, el('p', 'hint', '키워드를 누르면 날짜별 순위가 열립니다'));
+  } else {
+    nodes.push(kwCard(ks[idx]));
+  }
+  nodes.push(foot());
   app.replaceChildren(...nodes);
+  const on = sel.querySelector('.on');
+  if (on && on.offsetLeft + on.offsetWidth > sel.clientWidth) sel.scrollLeft = on.offsetLeft - 12;
+  if (jump){
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+    on.focus({preventScroll: true});
+  }
 }
 
-/* 응답 모양을 확인하고, 그리지 못할 키워드(값이 하루도 없음)는 뺀다 */
+/* 응답 모양을 확인하고, 그리지 못할 키워드(값이 하루도 없음)는 뺀다 · top 은 참일 때만 참 */
 function shape(d){
   if (!d || d.ok !== true || typeof d.store !== 'string' || !Array.isArray(d.kws)) return null;
   const last = typeof d.last_day === 'string' && DRE.test(d.last_day) ? d.last_day : null;
@@ -289,7 +464,8 @@ async function boot(){
     if (!r.ok){ closed(); return; }
     const d = shape(await r.json());
     if (!d){ closed(); return; }
-    draw(d, 0);
+    const ks = prep(d);
+    draw(d, ks, ks.length === 1 ? 0 : -1, false);
   } catch (e) {
     closed();
   } finally {
