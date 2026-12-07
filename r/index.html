@@ -117,6 +117,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard",
 .info div{background:var(--greenbg);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--greent)}
 .info b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
 .info span{display:block;font-size:11px;color:var(--ink3)}
+
+/* 방문자 리뷰 하루 평균 비교(12/07 2단계) — 위 10곳 평균 대 우리 가게 · 값이 없으면 자리째 없다 · 막대는 꾸밈(글로 읽힌다) */
+.cmp{margin-top:10px;background:var(--bg);border-radius:10px;padding:9px 10px 10px}
+.cmp .h{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.cmp .h small{font-weight:500;color:var(--ink3);margin-left:4px}
+.cmp .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.cmp .g>div{background:var(--card);border-radius:10px;padding:7px 10px 9px;font-size:12px;color:var(--ink2)}
+.cmp .g b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.cmp .g b small{font-size:12px;font-weight:600;margin-left:1px}
+.cmp .g .bar{height:6px;border-radius:3px;background:var(--line);margin-top:5px;padding:0;overflow:hidden}
+.cmp .k{font-size:12px;color:var(--ink3);margin-top:2px;overflow-wrap:anywhere}
+.cmp .bar i{display:block;height:100%;border-radius:3px;background:#9aa0aa}
+.cmp .bar i.me{background:var(--green)}
+.cmp .s{margin:7px 0 0;font-size:12.5px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -180,6 +194,58 @@ function reviewsOf(list){                                 // 앞 날부터 차�
   return [...got.keys()].sort().map(k => got.get(k));
 }
 
+/* 방문자 리뷰 하루 평균 비교(12/07 2단계) — kws[].cmp = {d, v, n}(위 10곳) · 맨 바깥 rv10 = {d, v}(우리 가게)
+   v = 최근 10일 동안 늘어난 방문자 리뷰 수(= 하루 평균 × 10 · 정수) · 모양이 틀리면 null = 그 자리를 그리지 않음 */
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+function cmpOf(c){
+  if (!isObj(c) || typeof c.d !== 'string' || !DRE.test(c.d) || !num0(c.v)
+      || !Number.isInteger(c.n) || c.n < 5 || c.n > 10) return null;
+  return {d: c.d, v: c.v, n: c.n};
+}
+function rv10Of(r){
+  if (!isObj(r) || typeof r.d !== 'string' || !DRE.test(r.d) || !num0(r.v)) return null;
+  return {d: r.d, v: r.v};
+}
+const dec1 = v => comma(Math.floor(v / 10)) + '.' + (v % 10);   // 정수 v 를 10으로 나눠 소수 한 자리로(소수 셈 없이)
+const CMP_NOTE = ['리뷰 하루 평균은 최근 10일 동안 늘어난 방문자 리뷰 수를 10으로 나눈 값입니다.',
+                  '위 10곳은 그날 순위 위쪽 10곳이며 우리 가게는 빼고, 10일 전 값이 있는 가게만 셉니다.'];
+const CMP_HINT = '키워드를 누르면 날짜별 순위와 위 10곳 리뷰 비교가 열립니다';
+function cmpBox(k, r10, home){                            // home 참 = 첫 화면(어느 검색인지 한 줄 더)
+  if (!k || !k.cmp || !r10) return null;
+  const top = k.cmp.v, me = r10.v, hi = Math.max(top, me, 1);
+  const box = el('div', 'cmp'), h = el('div', 'h', '방문자 리뷰 하루 평균');
+  h.appendChild(el('small', null, '최근 10일'));
+  box.appendChild(h);
+  if (home) box.appendChild(el('div', 'k', '「' + k.kw + '」 검색 위 10곳과 비교'));
+  const g = el('div', 'g');
+  const tile = (label, v, cls) => {
+    const x = el('div', null, label), b = el('b', null, dec1(v));
+    b.appendChild(el('small', null, '개'));
+    const bar = el('div', 'bar'), f = el('i', cls);
+    bar.setAttribute('aria-hidden', 'true');
+    f.style.width = Math.max(4, Math.round(v / hi * 100)) + '%';
+    bar.appendChild(f);
+    x.append(b, bar);
+    g.appendChild(x);
+  };
+  tile(home ? '위 10곳 평균' : '이 검색 위 10곳 평균', top, null);
+  tile('우리 가게', me, 'me');
+  const df = top - me;                                    // 차이 판정은 정수로
+  box.append(g, el('p', 's', df >= 1 ? '위 10곳이 하루 ' + dec1(df) + '개 더 많아요'
+                           : df <= -1 ? '우리 가게가 하루 ' + dec1(-df) + '개 더 많아요'
+                           : '위 10곳 평균과 비슷해요'));
+  return box;
+}
+function pickHome(ks, r10){                               // 첫 화면 비교 키워드 — 상자를 그릴 수 있는 것 가운데 대표 먼저(화면 차례) · 없으면 한 달 검색 수 가장 많은 것 · 그것도 없으면 화면 차례 첫 번째
+  if (!r10) return null;
+  const ok = ks.filter(k => k.cmp);
+  const top = ok.find(k => k.top);
+  if (top) return top;
+  let best = null;
+  for (const k of ok) if (k.vol && (!best || k.vol.t > best.vol.t)) best = k;
+  return best || ok[0] || null;
+}
+
 /* 응답 한 키워드 → 첫 날부터 마지막 날(응답 전체의 마지막 날)까지 하루 한 칸.
    칸 = {d, v, m}: m 거짓 = 그날 값 없음(「-」) · v null = OUT */
 function fill(days, lastDay){
@@ -221,7 +287,7 @@ function prep(d){
   const ks = d.kws.map((k, i) => {
     const cells = fill(k.days, d.last_day);
     return {kw: k.kw, top: k.top === true, cells, now: lastSeen(cells), i,
-            vol: volOf(k.vol), places: num1(k.places) ? k.places : null};
+            vol: volOf(k.vol), places: num1(k.places) ? k.places : null, cmp: cmpOf(k.cmp)};
   });
   const pos = x => !x.now ? 3e9 : x.now.v === null ? 2e9 : x.now.v;
   return ks.sort((a, b) => a.top !== b.top ? (a.top ? -1 : 1)
@@ -365,7 +431,7 @@ function infoBox(k){
   return box;
 }
 
-function kwCard(k){
+function kwCard(k, r10){
   const cells = k.cells, now = k.now;
   const card = el('div', 'kw');
   const q = el('div', 'kwq', '네이버에서 ');
@@ -385,6 +451,8 @@ function kwCard(k){
   card.appendChild(el('div', 'asof', md(now.d) + ' 순위 매일 새벽 확인'));
   const info = infoBox(k);
   if (info) card.appendChild(info);
+  const cb = cmpBox(k, r10, false);                       // 비교 상자 = 검색 수 상자 뒤(없으면 날짜 글 뒤)
+  if (cb) card.appendChild(cb);
   const d7 = cells.slice(-7), many = cells.length > 7;
   const rng = el('div', 'rng' + (many ? '' : ' one'));
   const r1 = el('div', null, d7.length === 7 ? '최근 7일' : '기록 ' + d7.length + '일');
@@ -452,31 +520,36 @@ function hero(d, ks){
   return h;
 }
 
-/* 우리 가게 리뷰 — 가장 뒤 날 기준 · 「최근 7일 N개 늘었어요」는 정확히 7일 전 줄이 있고 1개 이상 늘었을 때만 */
-function reviewCard(rv){
+/* 우리 가게 리뷰 — 가장 뒤 날 기준 · 「최근 7일 N개 늘었어요」는 정확히 7일 전 줄이 있고 1개 이상 늘었을 때만
+   cb = 첫 화면 비교 상자(없으면 null) · line = 방문자 리뷰 칸에 붙일 「최근 10일 하루 평균 N개」(없으면 null) */
+function reviewCard(rv, cb, line){
   if (!rv.length) return null;
   const a = rv[rv.length - 1], wk = rv.find(x => x.d === iso(add(dt(a.d), -7)));
   const g = el('div', 'g');
-  const one = (label, now, old) => {
+  const one = (label, now, old, extra) => {
     if (!now) return;                                     // 0 이면 그 칸째 없음
     const x = el('div', null, label);
     x.appendChild(el('b', null, comma(now) + '개'));
     if (old !== null && now - old > 0) x.appendChild(el('i', null, '최근 7일 ' + comma(now - old) + '개 늘었어요'));
+    if (extra) x.appendChild(el('i', 'r10', extra));
     g.appendChild(x);
   };
-  one('방문자 리뷰', a.v, wk ? wk.v : null);
-  one('블로그 리뷰', a.b, wk ? wk.b : null);
+  one('방문자 리뷰', a.v, wk ? wk.v : null, line);
+  one('블로그 리뷰', a.b, wk ? wk.b : null, null);
   if (!g.children.length) return null;
   if (g.children.length === 1) g.classList.add('one');
   const box = el('div', 'rv'), h = el('div', 'h', '우리 가게 리뷰');
   h.appendChild(el('small', null, md(dt(a.d)) + ' 기준'));
   box.append(h, g);
+  if (cb) box.appendChild(cb);
   return box;
 }
 
-function foot(vol){
+/* cmp = 그 화면의 리뷰 비교 표시(0 없음 · 1 한 줄만 · 2 비교 상자) → 각주(상자 = 두 문장 · 한 줄 = 첫 문장) */
+function foot(vol, cmp){
   const f = el('div', 'foot');
   const lines = [...FOOT];
+  if (cmp) lines.splice(2, 0, cmp === 2 ? CMP_NOTE.join(' ') : CMP_NOTE[0]);
   if (vol) lines.splice(2, 0, VOL_NOTE);
   if (OWN) lines.push(OWN_NOTE);
   for (const s of lines) f.appendChild(el('p', null, s));
@@ -486,12 +559,19 @@ function foot(vol){
 /* idx = -1 이면 「전체」(목록) · 0 이상이면 그 키워드 자세히 */
 function draw(d, ks, idx, jump){
   const nodes = [hero(d, ks)];
+  /* 리뷰 비교 — 상자 = 그 키워드에 cmp 가 있고 rv10 이 있을 때 · 첫 화면(키워드 2개 이상)은 리뷰 카드에 한 키워드 ·
+     그 화면에 상자가 하나도 없고 rv10 이 1 이상이면 리뷰 카드 방문자 칸에 한 줄만 */
+  const r10 = d.rv10;
+  const homeK = idx < 0 && ks.length >= 2 ? pickHome(ks, r10) : null;
+  const cardK = idx >= 0 && ks[idx] && ks[idx].cmp && r10 ? ks[idx] : null;
+  const line = !homeK && !cardK && r10 && r10.v >= 1 ? '최근 10일 하루 평균 ' + dec1(r10.v) + '개' : null;
+  const cmpMode = () => nodes.some(n => n.querySelector('.cmp')) ? 2 : nodes.some(n => n.querySelector('.r10')) ? 1 : 0;
   if (idx < 0 || ks.length < 2){                          // 리뷰 = 첫 화면 위쪽(목록 · 키워드 하나뿐인 가게는 그 자세히)
-    const rc = reviewCard(d.reviews);
+    const rc = reviewCard(d.reviews, homeK ? cmpBox(homeK, r10, true) : null, line);
     if (rc) nodes.push(rc);
   }
   if (!ks.length){
-    nodes.push(el('p', 'empty', '아직 순위 기록이 없습니다'), foot(false));
+    nodes.push(el('p', 'empty', '아직 순위 기록이 없습니다'), foot(false, cmpMode()));
     app.replaceChildren(...nodes);
     return;
   }
@@ -507,11 +587,11 @@ function draw(d, ks, idx, jump){
   if (idx < 0){
     const lst = el('div', 'lst');
     ks.forEach((k, i) => lst.appendChild(row(k, d.last_day, () => draw(d, ks, i, true))));
-    nodes.push(lst, el('p', 'hint', '키워드를 누르면 날짜별 순위가 열립니다'));
+    nodes.push(lst, el('p', 'hint', r10 && ks.some(k => k.cmp) ? CMP_HINT : '키워드를 누르면 날짜별 순위가 열립니다'));
   } else {
-    nodes.push(kwCard(ks[idx]));
+    nodes.push(kwCard(ks[idx], r10));
   }
-  nodes.push(foot(idx < 0 ? ks.some(k => k.vol) : !!(ks[idx].vol || ks[idx].places)));   // 그 화면에 검색 수·가게 수가 보일 때만
+  nodes.push(foot(idx < 0 ? ks.some(k => k.vol) : !!(ks[idx].vol || ks[idx].places), cmpMode()));   // 그 화면에 검색 수·가게 수가 보일 때만 · 리뷰 비교가 보일 때만
   app.replaceChildren(...nodes);
   const on = sel.querySelector('.on');
   if (on && on.offsetLeft + on.offsetWidth > sel.clientWidth) sel.scrollLeft = on.offsetLeft - 12;
@@ -526,7 +606,7 @@ function shape(d){
   if (!d || d.ok !== true || typeof d.store !== 'string' || !Array.isArray(d.kws)) return null;
   const last = typeof d.last_day === 'string' && DRE.test(d.last_day) ? d.last_day : null;
   const kws = d.kws.filter(k => k && typeof k.kw === 'string' && Array.isArray(k.days) && fill(k.days, null).length);
-  return {store: d.store, last_day: last, kws, reviews: reviewsOf(d.reviews)};
+  return {store: d.store, last_day: last, kws, reviews: reviewsOf(d.reviews), rv10: rv10Of(d.rv10)};
 }
 
 function closed(){
