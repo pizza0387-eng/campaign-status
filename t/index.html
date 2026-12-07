@@ -261,8 +261,10 @@ function render(D){
   G.forEach((g, gi) => g.rounds.forEach(r => {
     if (r.closed) return;
     const name = [g.label, r.tag, r.title].filter(Boolean).join(' ');
-    const w = r.members.filter(m => m.st === 'wait' && !m.ext).length;
-    if (w && r.deadline && dday(r.deadline) >= 0) soon.push({gi, d:r.deadline, g:name, t:`글 대기 ${w}명`});
+    // 259: 같은 날 공고를 한 칸에 묶었을 때 공고마다 마감이 다르면 대기 줄에 자기 마감(due)이 온다 — 마감별로 센다
+    const byDue = {};
+    r.members.filter(m => m.st === 'wait' && !m.ext).forEach(m => { const d = m.due || r.deadline; if (d) byDue[d] = (byDue[d] || 0) + 1; });
+    Object.keys(byDue).forEach(d => { if (dday(d) >= 0) soon.push({gi, d, g:name, t:`글 대기 ${byDue[d]}명`}); });
     r.members.filter(m => m.st === 'wait' && m.ext && dday(m.ext) >= 0)
       .forEach(m => soon.push({gi, d:m.ext, g:name, t:`${person(m)} 연장`}));
   }));
@@ -331,24 +333,32 @@ function col(g, gi){
 function round(g, r){
   const c = cnt(r.members);
   const state = roundState(r);
-  const dd = r.deadline ? dday(r.deadline) : null;
+  // 259: 진행 중 칸의 마감 = 글 대기 줄 중 가장 이른 자기 마감(묶인 공고마다 마감이 다를 수 있다 · 옛 자료면 칸 마감 그대로)
+  const liveDl = state === 'live'
+    ? r.members.filter(m => m.st === 'wait' && !m.ext).map(m => m.due || r.deadline).filter(Boolean).sort()[0] || r.deadline
+    : r.deadline;
+  const dd = liveDl ? dday(liveDl) : null;
   const pill = {
     live: '<span class="now">진행 중</span>', rv: '<span class="now rv">검수 중</span>',
     end: '<span class="now end">끝남</span>', recruit: '<span class="now rc">모집 중</span>',
     zero: '<span class="now end">선정 0명</span>'
   }[state];
   const per = !r.deadline ? ''
-    : state === 'live' ? `<span class="per${dd <= 3 ? ' near' : ''}">마감 ${md(r.deadline)} ${dtxt(dd)}</span>`
+    : state === 'live' ? `<span class="per${dd <= 3 ? ' near' : ''}">마감 ${md(liveDl)} ${dtxt(dd)}</span>`
     : `<span class="per end">마감 ${md(r.deadline)}</span>`;
   const when = [r.apply && r.apply[0] ? md(r.apply[0]) : '', r.apply && r.apply[1] ? md(r.apply[1]) : ''].filter(Boolean).join(' ~ ');
   const period = [when, r.pick ? `선정 발표 ${md(r.pick)}` : ''].filter(Boolean).join(', ');
   const rows = [];
+  // 259: 같은 날 나눠 올린 공고(split = 공고 수) · 공고끼리 날짜·제공내역 등이 다르면 공고별 줄(parts)
+  const parts = Array.isArray(r.parts) && r.parts.length > 1 ? r.parts : null;
+  const sameDates = !parts || parts.every(p => JSON.stringify([p.apply, p.pick, p.deadline]) === JSON.stringify([parts[0].apply, parts[0].pick, parts[0].deadline]));
   if (r.offer) rows.push(['제공내역', `${esc(r.offer)}${r.offerWas ? `<span class="chg">이번 회차부터 바뀜</span>\n<span class="was">전 회차: ${esc(String(r.offerWas).replace(/\n/g, ' / '))}</span>` : ''}`]);
   if (r.visit) rows.push(['방문 가능 시간', esc(r.visit)]);
   if (r.resv) rows.push(['예약 받는 번호', esc(r.resv)]);
-  if (r.target != null) rows.push(['모집 인원', `${esc(r.target)}명`]);
-  if (period) rows.push(['모집 기간', esc(period)]);
-  if (r.deadline) rows.push(['포스팅 마감', `${md(r.deadline)}${r.base ? ` <span class="was">(원래 ${md(r.base)}에서 회차 전체 연장)</span>` : ''}`]);
+  if (r.target != null) rows.push(['모집 인원', `${esc(r.target)}명${r.split > 1 ? ` <span class="was">(같은 날 공고 ${esc(r.split)}개로 나눠 모집)</span>` : ''}`]);
+  if (parts) rows.push(['공고별 안내', parts.map((p, i) => partLine(p, i)).join('\n')]);
+  if (period && sameDates) rows.push(['모집 기간', esc(period)]);
+  if (r.deadline && sameDates) rows.push(['포스팅 마감', `${md(r.deadline)}${r.base ? ` <span class="was">(원래 ${md(r.base)}에서 회차 전체 연장)</span>` : ''}`]);
   const empty = state === 'zero' ? '이 회차는 선정 0명으로 마감했습니다.'
     : state === 'recruit' ? '선정 명단이 나오면 여기에 표시됩니다' : '선정된 분이 없습니다';
   return `
@@ -360,6 +370,18 @@ function round(g, r){
         ${r.members.length ? `<ul class="ml">${r.members.map((m, i) => row(m, i, r, g)).join('')}</ul>` : `<div class="ml-empty">${empty}</div>`}
       </div>
     </details>`;
+}
+
+function partLine(p, i){
+  const when = [p.apply && p.apply[0] ? md(p.apply[0]) : '', p.apply && p.apply[1] ? md(p.apply[1]) : ''].filter(Boolean).join(' ~ ');
+  const head = [`공고 ${i + 1}`, p.target != null ? `${esc(p.target)}명` : '', when ? `모집 ${when}` : '',
+                p.pick ? `선정 발표 ${md(p.pick)}` : '', p.deadline ? `포스팅 마감 ${md(p.deadline)}` : ''].filter(Boolean).join(', ');
+  if (p.closed) return `<span class="was">${head} (명단이 닫힌 공고입니다)</span>`;
+  const more = [];
+  if (p.offer) more.push(`제공내역: ${esc(p.offer)}`);
+  if (p.visit) more.push(`방문 가능 시간: ${esc(p.visit)}`);
+  if (p.resv) more.push(`예약 받는 번호: ${esc(p.resv)}`);
+  return [head].concat(more.map(x => `<span class="was">${x}</span>`)).join('\n');
 }
 
 function buttons(m, g){
@@ -382,7 +404,7 @@ function row(m, i, r, g){
   if ((m.st === 'done' || m.st === 'review') && m.on) sub.push(`<span>${md(m.on)} ${shotDone ? '완료' : '올림'}</span>`);
   if (m.st === 'wait'){
     if (m.ext) sub.push(`<span>${md(m.ext)}까지<span class="tag t-ext">연장</span></span>`);
-    else if (r.deadline) sub.push(`<span>${md(r.deadline)}까지</span>`);
+    else if (m.due || r.deadline) sub.push(`<span>${md(m.due || r.deadline)}까지</span>`);   // 259: 묶인 공고의 자기 마감
   }
   let note = '';
   if (m.st === 'review') note = m.fix
