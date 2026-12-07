@@ -101,6 +101,22 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard",
 .foot p{margin:0}
 .closed{padding:90px 6px 70px;text-align:center;color:var(--ink2)}
 .closed b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+
+/* 더한 값(12/07) — 우리 가게 리뷰 · 한 달 검색 수 · 나오는 가게 수 · 값이 없으면 자리째 없다 */
+.rv{margin:8px 12px 0;background:var(--card);border-radius:14px;border:1px solid var(--line);padding:11px 13px}
+.rv .h{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.rv .h small{font-weight:500;color:var(--ink3);margin-left:4px}
+.rv .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.rv .g.one{grid-template-columns:1fr}
+.rv .g div{background:var(--bg);border-radius:10px;padding:7px 10px;font-size:12px;color:var(--ink2)}
+.rv .g b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.rv .g i{display:block;font-style:normal;font-size:11.5px;color:var(--greent)}
+.kn small.vol{color:var(--ink2)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.info.one{grid-template-columns:1fr}
+.info div{background:var(--greenbg);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--greent)}
+.info b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.info span{display:block;font-size:11px;color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -115,6 +131,9 @@ const DAY = 864e5;
 const FOOT = ['순위는 하루에 한 번 확인한 값입니다.',
               '검색하는 위치와 시간, 기기에 따라 직접 보시는 순위와 다를 수 있습니다.',
               '궁금한 점은 담당자에게 카톡으로 말씀해 주세요.'];
+const VOL_NOTE = '한 달 검색 수와 나오는 가게 수는 네이버 검색 기준 대략의 값이며 달마다 바뀝니다.';   // 검색 수·가게 수를 하나라도 보일 때만
+const OWN_NOTE = '확인용으로 연 화면입니다. 업체 열람으로 세지 않습니다.';                       // 우리가 연 화면(주소 o=1)에만
+let OWN = false;
 const INK = '#111827', GREEN = '#03c75a';   // 회사 색 — 선 = 먹색 · 마지막 점 = 초록
 const app = document.getElementById('app');
 
@@ -140,6 +159,26 @@ const rk = v => v === null ? OUT : v + '위';
 const key = v => v === null ? 1e9 : v;                    // null(OUT) = 가장 낮은 자리로 셈
 const isRank = r => r === null || (Number.isInteger(r) && r >= 1 && r <= 1000);
 const tier = v => v === null ? 't0' : v <= 3 ? 't1' : v <= 10 ? 't2' : 't0';   // 배지 색: 1~3 초록 · 4~10 옅은 초록 · 그 밖 회색
+
+/* 더한 값 — 모양이 맞는 것만 쓴다(정수 · 0 이상 · 20억 이하) · 틀리면 null = 그 자리를 그리지 않음 */
+const num0 = v => Number.isInteger(v) && v >= 0 && v <= 2e9;
+const num1 = v => num0(v) && v > 0;
+const comma = n => n.toLocaleString('ko-KR');
+function volOf(v){                                        // {t, mo, pc} · t 가 1 이상일 때만 · 휴대폰·PC 는 둘 다 맞을 때만
+  if (!v || typeof v !== 'object' || !num1(v.t)) return null;
+  const two = num0(v.mo) && num0(v.pc) && v.mo + v.pc > 0;
+  return {t: v.t, mo: two ? v.mo : null, pc: two ? v.pc : null};
+}
+const volTxt = v => v.t >= 10000 ? '약 ' + comma(Math.round(v.t / 1000) / 10) + '만' : '약 ' + comma(v.t);
+function reviewsOf(list){                                 // 앞 날부터 차례로 · 같은 날 두 번이면 뒤의 것
+  if (!Array.isArray(list)) return [];
+  const got = new Map();
+  for (const o of list){
+    if (!o || typeof o.d !== 'string' || !DRE.test(o.d) || !num0(o.v) || !num0(o.b)) continue;
+    got.set(o.d, {d: o.d, v: o.v, b: o.b});
+  }
+  return [...got.keys()].sort().map(k => got.get(k));
+}
 
 /* 응답 한 키워드 → 첫 날부터 마지막 날(응답 전체의 마지막 날)까지 하루 한 칸.
    칸 = {d, v, m}: m 거짓 = 그날 값 없음(「-」) · v null = OUT */
@@ -181,7 +220,8 @@ function lastSeen(cells){
 function prep(d){
   const ks = d.kws.map((k, i) => {
     const cells = fill(k.days, d.last_day);
-    return {kw: k.kw, top: k.top === true, cells, now: lastSeen(cells), i};
+    return {kw: k.kw, top: k.top === true, cells, now: lastSeen(cells), i,
+            vol: volOf(k.vol), places: num1(k.places) ? k.places : null};
   });
   const pos = x => !x.now ? 3e9 : x.now.v === null ? 2e9 : x.now.v;
   return ks.sort((a, b) => a.top !== b.top ? (a.top ? -1 : 1)
@@ -305,6 +345,26 @@ function stripBlock(cells, bestDay){
   return wrap;
 }
 
+/* 키워드 자세히 — 한 달 검색 수 · 이 검색에 나오는 가게 수(값이 맞는 칸만 · 둘 다 없으면 상자째 없음) */
+function infoBox(k){
+  if (!k.vol && !k.places) return null;
+  const box = el('div', 'info' + (k.vol && k.places ? '' : ' one'));
+  if (k.vol){
+    const x = el('div', null, '한 달 검색 수');
+    x.appendChild(el('b', null, comma(k.vol.t) + '번'));
+    if (k.vol.mo !== null) x.appendChild(el('span', null, '휴대폰 ' + comma(k.vol.mo) + ', PC ' + comma(k.vol.pc)));
+    box.appendChild(x);
+  }
+  if (k.places){
+    const x = el('div', null, '이 검색에 나오는 가게');
+    x.appendChild(el('b', null, comma(k.places) + '곳'));
+    const v = k.now.v;                                    // 오늘 순위가 숫자이고 가게 수 안일 때만
+    if (v !== null && v <= k.places) x.appendChild(el('span', null, '그 가운데 ' + v + '위'));
+    box.appendChild(x);
+  }
+  return box;
+}
+
 function kwCard(k){
   const cells = k.cells, now = k.now;
   const card = el('div', 'kw');
@@ -323,6 +383,8 @@ function kwCard(k){
   }
   card.appendChild(top);
   card.appendChild(el('div', 'asof', md(now.d) + ' 순위 매일 새벽 확인'));
+  const info = infoBox(k);
+  if (info) card.appendChild(info);
   const d7 = cells.slice(-7), many = cells.length > 7;
   const rng = el('div', 'rng' + (many ? '' : ' one'));
   const r1 = el('div', null, d7.length === 7 ? '최근 7일' : '기록 ' + d7.length + '일');
@@ -349,8 +411,8 @@ function row(k, lastDay, open){
   const kn = el('span', 'kn');
   kn.appendChild(el('b', null, k.kw));
   if (k.top) kn.appendChild(el('i', 'tag', '대표'));
-  const note = note7(k.cells);
-  kn.appendChild(el('small', null, note));
+  const note = (k.vol ? '한 달 검색 ' + volTxt(k.vol) + ', ' : '') + note7(k.cells);
+  kn.appendChild(el('small', k.vol ? 'vol' : null, note));
   const v = k.now.v;
   const rw = el('span', 'rkw');
   const r = el('span', 'rk ' + tier(v) + (v === null ? ' txt' : ''), v === null ? OUT : String(v));
@@ -390,17 +452,46 @@ function hero(d, ks){
   return h;
 }
 
-function foot(){
+/* 우리 가게 리뷰 — 가장 뒤 날 기준 · 「최근 7일 N개 늘었어요」는 정확히 7일 전 줄이 있고 1개 이상 늘었을 때만 */
+function reviewCard(rv){
+  if (!rv.length) return null;
+  const a = rv[rv.length - 1], wk = rv.find(x => x.d === iso(add(dt(a.d), -7)));
+  const g = el('div', 'g');
+  const one = (label, now, old) => {
+    if (!now) return;                                     // 0 이면 그 칸째 없음
+    const x = el('div', null, label);
+    x.appendChild(el('b', null, comma(now) + '개'));
+    if (old !== null && now - old > 0) x.appendChild(el('i', null, '최근 7일 ' + comma(now - old) + '개 늘었어요'));
+    g.appendChild(x);
+  };
+  one('방문자 리뷰', a.v, wk ? wk.v : null);
+  one('블로그 리뷰', a.b, wk ? wk.b : null);
+  if (!g.children.length) return null;
+  if (g.children.length === 1) g.classList.add('one');
+  const box = el('div', 'rv'), h = el('div', 'h', '우리 가게 리뷰');
+  h.appendChild(el('small', null, md(dt(a.d)) + ' 기준'));
+  box.append(h, g);
+  return box;
+}
+
+function foot(vol){
   const f = el('div', 'foot');
-  for (const s of FOOT) f.appendChild(el('p', null, s));
+  const lines = [...FOOT];
+  if (vol) lines.splice(2, 0, VOL_NOTE);
+  if (OWN) lines.push(OWN_NOTE);
+  for (const s of lines) f.appendChild(el('p', null, s));
   return f;
 }
 
 /* idx = -1 이면 「전체」(목록) · 0 이상이면 그 키워드 자세히 */
 function draw(d, ks, idx, jump){
   const nodes = [hero(d, ks)];
+  if (idx < 0 || ks.length < 2){                          // 리뷰 = 첫 화면 위쪽(목록 · 키워드 하나뿐인 가게는 그 자세히)
+    const rc = reviewCard(d.reviews);
+    if (rc) nodes.push(rc);
+  }
   if (!ks.length){
-    nodes.push(el('p', 'empty', '아직 순위 기록이 없습니다'), foot());
+    nodes.push(el('p', 'empty', '아직 순위 기록이 없습니다'), foot(false));
     app.replaceChildren(...nodes);
     return;
   }
@@ -420,7 +511,7 @@ function draw(d, ks, idx, jump){
   } else {
     nodes.push(kwCard(ks[idx]));
   }
-  nodes.push(foot());
+  nodes.push(foot(idx < 0 ? ks.some(k => k.vol) : !!(ks[idx].vol || ks[idx].places)));   // 그 화면에 검색 수·가게 수가 보일 때만
   app.replaceChildren(...nodes);
   const on = sel.querySelector('.on');
   if (on && on.offsetLeft + on.offsetWidth > sel.clientWidth) sel.scrollLeft = on.offsetLeft - 12;
@@ -435,7 +526,7 @@ function shape(d){
   if (!d || d.ok !== true || typeof d.store !== 'string' || !Array.isArray(d.kws)) return null;
   const last = typeof d.last_day === 'string' && DRE.test(d.last_day) ? d.last_day : null;
   const kws = d.kws.filter(k => k && typeof k.kw === 'string' && Array.isArray(k.days) && fill(k.days, null).length);
-  return {store: d.store, last_day: last, kws};
+  return {store: d.store, last_day: last, kws, reviews: reviewsOf(d.reviews)};
 }
 
 function closed(){
@@ -446,13 +537,17 @@ function closed(){
 }
 
 async function boot(){
-  const t = new URLSearchParams(location.hash.slice(1)).get('t');
+  const h = new URLSearchParams(location.hash.slice(1)), t = h.get('t');
   if (!t || !/^[A-Za-z0-9_-]{43}$/.test(t)){ closed(); return; }
   if (API_URL.startsWith('{{') || API_KEY.startsWith('{{')){ closed(); return; }
+  /* 우리가 연 화면 = 주소에 o=1(또는 같은 탭 새로고침 — history.state 에 남은 표시) → 우리 열람 창구 ·
+     주소 칸에서 o=1 을 곧바로 지운다(주소를 복사해 보내도 표시가 안 따라감) · 열쇠는 브라우저 어디에도 남기지 않는다 */
+  OWN = h.get('o') === '1' || (history.state !== null && typeof history.state === 'object' && history.state.o === 1);
+  if (OWN){ try { history.replaceState({o: 1}, '', location.pathname + location.search + '#t=' + t); } catch (e) {} }
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 15000);
   try {
-    const r = await fetch(API_URL + '/rest/v1/rpc/rank_client_page', {
+    const r = await fetch(API_URL + '/rest/v1/rpc/' + (OWN ? 'rank_client_page_own' : 'rank_client_page'), {
       method: 'POST',
       headers: {apikey: API_KEY, 'Content-Type': 'application/json'},
       body: JSON.stringify({t}),
