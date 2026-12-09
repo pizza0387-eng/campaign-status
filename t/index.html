@@ -107,6 +107,12 @@ body{margin:0; padding:0; background:var(--ground); color:var(--ink);
 .rd.on>summary{box-shadow:inset 3px 0 0 var(--brand)}
 .rd>summary b{font-size:15px; font-weight:800}
 .rtag{font-size:12px; font-weight:700; color:var(--ink-2); background:var(--raise); padding:1px 7px; border-radius:6px; white-space:nowrap}
+/* 267: 계약 머리줄 — 같은 종류에 계약이 둘 이상이면 계약마다 머리줄 아래에 그 계약의 회차를 모은다 */
+.ct{display:flex; align-items:center; gap:8px; padding:11px 16px 9px; background:var(--raise); border-top:1px solid var(--line-2); border-bottom:1px solid var(--line)}
+.ct b{font-size:14px; color:var(--ink)}
+.ct span{font-size:11.5px; font-weight:700; color:var(--ink-3); background:var(--surface); border:1px solid var(--line-2); padding:1px 8px; border-radius:999px}
+.ct.first span{color:var(--brand); border-color:var(--brand)}
+.col-h + .ct, .ct + .rd, .ct + .shut{border-top:none}
 .now{display:inline-flex; padding:1px 8px; border-radius:999px; background:var(--brand); color:#fff; font-size:11.5px; font-weight:700; white-space:nowrap}
 .now.rv,.now.rc{background:var(--plan-bg); color:var(--plan)}
 .now.end{background:var(--idle-bg); color:var(--ink-3)}
@@ -255,6 +261,7 @@ function render(D){
   SHOW_TAIL = D.show_tail !== false;
   const G = D.groups || [];
   const hasPhoto = G.some(g => g.kind === 'photo');
+  const hasCt = G.some(g => (contracts(g) || []).some(c => c.chip));   // 267
   const stamp = `${Number(D.asof.slice(5, 7))}/${Number(D.asof.slice(8, 10))} ${D.asof.slice(11, 16)} 기준`;
 
   const soon = [];
@@ -309,6 +316,7 @@ function render(D){
     <p>글이 올라왔어도 검수 전이거나 수정을 요청한 글은 「검수 중」으로 보이고, 검수가 끝나면 글 보기 단추가 열립니다.</p>
     <p>선정된 분이 취소하면 「취소」로 표시되고, 대신 선정된 분은 새 줄로 붙습니다.</p>
     <p>마감일이 늘어나면 바뀐 날짜로 표시됩니다.</p>
+    ${hasCt ? '<p>재계약하면 새 계약의 회차는 1회차부터 다시 셉니다. 회차는 계약 날짜 아래에 모여 있습니다.</p>' : ''}
     <p>선정 명단은 하루 세 번(09:50, 13:50, 17:50), 올라온 글 주소는 하루 두 번(08:45, 20:45) 자동으로 확인합니다. 검수 완료, 취소, 연장은 처리하는 즉시 반영됩니다.</p>
     <p>회차별 명단은 포스팅 최종 마감 30일 뒤 닫힙니다. 닫힌 회차의 결과는 보고서로 확인해 주세요.</p>
     <p>궁금하신 점은 담당자 카카오톡으로 편하게 말씀해 주세요.</p>
@@ -317,7 +325,44 @@ function render(D){
   bind();
 }
 
+// 267: 같은 종류에 계약이 둘 이상이면 계약 머리줄 아래에 그 계약의 회차를 모은다 — 회차 번호는 계약마다 1부터 그대로
+//   자료에 tag_d 키가 없으면(267 전 판) 옛 그림 · 묶음이 하나뿐이면 옛 그림(회차마다 꼬리표)
+//   최근/이전 계약 표시는 서로 다른 계약일이 둘 이상일 때만 · 계약일 빈 묶음은 맨 뒤
+function contracts(g){
+  if (!g.rounds.length || !g.rounds.every(r => r.tag && 'tag_d' in r)) return null;
+  const by = new Map();
+  g.rounds.forEach(r => {
+    if (!by.has(r.tag)) by.set(r.tag, {tag: r.tag, d: r.tag_d || '', rounds: []});
+    by.get(r.tag).rounds.push(Object.assign({}, r, {tag: ''}));
+  });
+  const list = [...by.values()];
+  if (list.length < 2) return null;
+  const idx = new Map(list.map((c, i) => [c, i]));
+  list.sort((a, b) => (b.d ? 1 : 0) - (a.d ? 1 : 0) || b.d.localeCompare(a.d) || idx.get(a) - idx.get(b));
+  const ds = [...new Set(list.map(c => c.d).filter(Boolean))];
+  const top = ds.length >= 2 ? ds.reduce((a, b) => a > b ? a : b) : '';
+  list.forEach(c => { c.chip = !top || !c.d ? '' : c.d === top ? 'first' : 'prev'; });
+  return list;
+}
+
+function ctBlock(g, c){
+  const open = c.rounds.filter(r => !r.closed);
+  const shut = c.rounds.filter(r => r.closed);
+  return `
+    <div class="ct${c.chip === 'first' ? ' first' : ''}"><b>${esc(c.tag)}</b>${c.chip ? `<span>${c.chip === 'first' ? '최근 계약' : '이전 계약'}</span>` : ''}</div>
+    ${open.map(r => round(g, r)).join('')}
+    ${shut.length ? closedBlock(shut) : ''}`;
+}
+
 function col(g, gi){
+  const cs = contracts(g);
+  if (cs) return `
+  <section class="col" id="col-${gi}" data-i="${gi}" aria-label="${esc(g.label)}">
+    <div class="col-h">
+      <h2>${esc(g.label)}</h2>
+    </div>
+    ${cs.map(c => ctBlock(g, c)).join('')}
+  </section>`;
   const open = g.rounds.filter(r => !r.closed);
   const shut = g.rounds.filter(r => r.closed);
   return `
