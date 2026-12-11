@@ -510,7 +510,8 @@ const LINK_NOTE = [
   '리뷰가 올라오면 되도록 일찍 확인해 주세요. 링크가 열리지 않으면 담당자에게 말씀해 주세요.',
 ];
 
-function linkNoteHtml(rows){
+function linkNoteHtml(rows, jp){
+  if (jp) return '';                               // 일본 체험단 = 샤오홍슈 링크 안내를 안 그린다
   if (!(rows || []).some(r => r && r.xhs)) return '';
   return '<aside class="lnote"><div class="lnote-h">샤오홍슈 리뷰 링크 안내</div><ul class="lnote-l">'
     + LINK_NOTE.map(t => '<li>' + t + '</li>').join('') + '</ul></aside>';
@@ -859,19 +860,20 @@ function render(d){
   const multi = rounds.length > 1;
   const today = new Date(); today.setHours(0, 0, 0, 0);
 
-  document.title = d.name + ' 샤오홍슈 체험단 현황';
+  const jp = s.kind === 'jp';                      // 일본 체험단(인스타그램·틱톡) — 키가 없으면 지금 화면 글자 그대로
+  document.title = d.name + (jp ? ' 일본 체험단 현황' : ' 샤오홍슈 체험단 현황');
   document.getElementById('app').innerHTML = `
     <header class="head">
       <div class="who">
         <h1><span class="mark">${esc(d.name)}</span> 체험단 진행 현황</h1>
-        <span class="kind">샤오홍슈 小红书</span>
+        <span class="kind">${jp ? '일본 체험단' : '샤오홍슈 小红书'}</span>
       </div>
       <div class="stamp">${d.fetched_at ? '마지막 확인 ' + esc(d.fetched_at)
                                          : '첫 확인을 준비하고 있습니다'}</div>
     </header>
 
     ${upcomingHtml(upcoming(rows, today), multi, rounds)}
-    ${linkNoteHtml(rows)}
+    ${linkNoteHtml(rows, jp)}
     ${roundsHtml(rounds, rows, s, today)}
 
     <footer class="foot">
