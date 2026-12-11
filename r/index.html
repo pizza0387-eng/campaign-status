@@ -141,13 +141,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard",
 .blbox[hidden]{display:none}
 .blh{font-size:13px;font-weight:700;color:var(--ink2);margin:0 2px}
 .blh small{font-weight:500;color:var(--ink3);margin-left:4px}
-.blc{margin-top:8px;background:var(--card);border-radius:14px;border:1px solid var(--line);padding:12px 13px}
+.blc{margin-top:6px;background:var(--card);border-radius:14px;border:1px solid var(--line);padding:10px 12px}
 .blq{font-size:15px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
-.blr{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
-.bll{flex:none;width:56px;font-size:12px;color:var(--ink3);line-height:24px}
+.blr{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
+.bll{flex:none;width:56px;font-size:12px;color:var(--ink3);line-height:28px}
 .bli{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px 6px}
-.bli i{font-style:normal;font-size:12.5px;color:var(--ink3);line-height:24px}
-.bit{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.bli i{font-style:normal;font-size:12.5px;color:var(--ink3);line-height:28px}
+/* 12/11 대표님 「진행글, 이런걸 위에놓고 아래 순위보이게끔」 — 한 칸 = 위 꼬리표 · 아래 순위(둘 다 키움)
+   꼬리표가 하나라도 있는 줄(.tg)은 칸 높이를 맞춰 순위가 한 줄에 서고, 줄 이름도 순위 높이에 맞춘다 */
+.bit{display:inline-flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;white-space:nowrap}
+.bit .st{font-size:11.5px;line-height:14px;padding:3px 6px}
+.bit .bg{min-width:46px;padding:4px 8px;font-size:14.5px;line-height:18px}
+.blr.tg .bit{min-height:51px}
+.blr.tg .bll{padding-top:23px}
 .bg{display:inline-block;min-width:36px;text-align:center;padding:3px 6px;border-radius:8px;font-size:12px;font-weight:800;line-height:16px;background:#fff;border:1px solid #e5e7eb;font-variant-numeric:tabular-nums}
 .g3{color:#15803d;border-color:#bbf7d0}
 .g5{color:#1d4ed8;border-color:#bfdbfe}
@@ -159,6 +165,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard",
 .st-infl{background:#ede9fe;color:#6d28d9}
 .st-old{background:#f1f5f9;color:#94a3b8}
 .st-ours{background:#4338ca;color:#fff}
+/* 12/11 가독성 — 통합검색·블로그탭 둘 다 노출 없는 키워드는 카드 대신 맨 아래 한 칸에 이름만 */
+.blz{margin-top:6px;background:var(--soft);border-radius:14px;border:1px solid var(--line);padding:10px 12px}
+.blzh{font-size:13px;font-weight:700;color:var(--ink2)}
+.blzh small{font-size:12px;font-weight:500;color:var(--ink3);margin-left:4px}
+.blzk{margin-top:4px;font-size:13px;color:var(--ink2);line-height:1.6}
+.blzn{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .blk{font-size:12px;color:var(--ink3);margin:10px 2px 0;line-height:1.65}
 .blk p{margin:0}
 .blk p+p{margin-top:3px}
@@ -595,6 +607,7 @@ const B_OPEN = '관련 키워드 블로그 순위 보기', B_CLOSE = '블로그 
 const B_TYPES = {blog: ['st-blog', '블로그'], cafe: ['st-cafe', '카페'], influencer: ['st-infl', '인플'],
                  post: ['st-blog', '포스트'], kin: ['st-old', '지식iN']};
 const B_OURS = '진행 글';
+const B_NONE = '노출 없는 키워드', B_NONE_SUB = '통합검색, 블로그탭 모두';
 const B_LEGEND = ' = 저희가 진행한 체험단, 블로그, 카페 글';
 const B_BASIS = '통합검색 = 네이버 검색 결과를 위에서부터 센 카드 순서 (플레이스, 클립 등 묶음 영역 제외)';
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -633,10 +646,11 @@ function bLine(label, list){
   if (list === null) v.appendChild(el('i', null, '확인 못 함'));
   else if (!list.length) v.appendChild(el('i', null, '노출 없음'));
   else for (const x of list){
-    const it = el('span', 'bit');
-    it.appendChild(el('b', 'bg ' + bGrade(x.r), x.r + '위'));
+    const it = el('span', 'bit');                       // 위 꼬리표 · 아래 순위
     if (x.o) it.appendChild(el('em', 'st st-ours', B_OURS));
     else if (x.t) it.appendChild(el('em', 'st ' + B_TYPES[x.t][0], B_TYPES[x.t][1]));
+    if (it.firstChild) r.classList.add('tg');
+    it.appendChild(el('b', 'bg ' + bGrade(x.r), x.r + '위'));
     v.appendChild(it);
   }
   r.appendChild(v);
@@ -645,6 +659,24 @@ function bLine(label, list){
 function bCard(k){
   const c = el('div', 'blc');
   c.append(el('div', 'blq', k.kw), bLine('통합검색', k.u), bLine('블로그탭', k.b));
+  return c;
+}
+/* 12/11 가독성 — 노출 있는 키워드 먼저(두 줄 통틀어 가장 높은 순위 순 · 같으면 받은 순서) → 확인 못 함이 섞인 키워드(받은 순서)
+   → 두 줄 다 노출 없음([] · [])은 카드 대신 맨 아래 한 칸에 이름만(쉼표로) */
+function bBest(k){
+  let m = Infinity;
+  for (const x of [...(k.u || []), ...(k.b || [])]) if (x.r < m) m = x.r;
+  return m;
+}
+function bNone(names){
+  const c = el('div', 'blz'), h = el('div', 'blzh', B_NONE + ' ' + names.length + '개');
+  h.appendChild(el('small', null, B_NONE_SUB));
+  const k = el('div', 'blzk');                         // 이름 하나는 한 덩어리로 줄을 넘긴다(쉼표는 이름에 붙임)
+  names.forEach((n, i) => {
+    if (i) k.appendChild(document.createTextNode(' '));
+    k.appendChild(el('span', 'blzn', n + (i < names.length - 1 ? ',' : '')));
+  });
+  c.append(h, k);
   return c;
 }
 function blogBox(){
@@ -659,7 +691,15 @@ function blogBox(){
   const h = el('div', 'blh', '키워드별 블로그 순위');
   h.appendChild(el('small', null, md(dt(B.last)) + ' 기준'));
   box.appendChild(h);
-  for (const k of B.kws) box.appendChild(bCard(k));
+  const cards = [], none = [];
+  B.kws.forEach((k, i) => {
+    const best = bBest(k);
+    if (best === Infinity && Array.isArray(k.u) && Array.isArray(k.b)) none.push(k.kw);
+    else cards.push({k, best, i});
+  });
+  cards.sort((a, b) => (a.best === b.best ? 0 : a.best < b.best ? -1 : 1) || a.i - b.i);
+  for (const c of cards) box.appendChild(bCard(c.k));
+  if (none.length) box.appendChild(bNone(none));
   const lk = el('div', 'blk'), p1 = el('p');
   p1.append(el('em', 'st st-ours', B_OURS), document.createTextNode(B_LEGEND));
   lk.append(p1, el('p', null, B_BASIS));
