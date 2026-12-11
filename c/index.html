@@ -334,6 +334,8 @@ const LABEL = Object.fromEntries(STATES);
 /* 계약 구성 구간. xhs_watch.CONTRACT_TIERS 와 같은 키·같은 순서를 쓴다.
    1천 미만 = 대표님 2026-10-19 「이제 1천미만도 섭외할꺼거든」 */
 const TIERS = [['u1k', '1천 미만'], ['f1k', '1천 이상'], ['f10k', '1만 이상']];
+/* 일본 체험단(summary.kind === 'jp') — 같은 칸을 콘텐츠 종류로 읽는다. xhs_watch.JP_CONTRACT_TIERS 와 같은 키·같은 순서. */
+const JP_TIERS = [['u1k', '피드 사진+영상'], ['f1k', '릴스 3천 이상'], ['f10k', '릴스 1만 이상']];
 
 function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -618,9 +620,9 @@ function keysHtml(rows){
 /* 계약 구성 — 관리화면에 입력한 값을 그대로 낸다.
    ⛔실제 섭외 인원으로 대신 채우지 말 것. 계약과 실제는 다를 수 있고,
      광고주에게는 계약 값만 정확히 보여야 한다 (마케터 지시, 2026-08-31). */
-function specHtml(contract, tiers){
+function specHtml(contract, tiers, jp){
   const t = tiers || {};
-  const items = TIERS.filter(([k]) => cnum(t[k]))
+  const items = (jp ? JP_TIERS : TIERS).filter(([k]) => cnum(t[k]))
     .map(([k, label]) => '<span>' + label + ' <b>' + cnum(t[k]) + '명</b></span>');
   if (!items.length) return '';
   return '<dl class="spec"><dt>계약 구성</dt><dd>' + items.join('') + '</dd></dl>';
@@ -718,7 +720,7 @@ function tableHtml(rows, round){
 }
 
 /* 회차 하나의 본문 (진행 점수 · 계약 구성 · 미터 · 범례 · 성과 · 표). */
-function roundBody(round, rows, s){
+function roundBody(round, rows, s, jp){
   const contract = cnum(round.contract);
   const padded = padRows(rows, contract, openNos(round, s));
   // ⭐안내는 **그 회차 것**이다 (2026-09-18). 회차마다 제공 조건이 달라서
@@ -730,7 +732,7 @@ function roundBody(round, rows, s){
       + '<span class="n mono">' + (s.uploaded || 0) + '</span>'
       + (contract ? '<span class="of mono">/ ' + contract + '</span>' : '')
       + '<span class="cap">리뷰 업로드 완료</span></div>'
-      + specHtml(contract, round.tiers) + '</div>'
+      + specHtml(contract, round.tiers, jp) + '</div>'
     + (padded.length ? meterHtml(padded) + keysHtml(padded) : '')
     + perfHtml(s)
     + tableHtml(padded, round);
@@ -766,10 +768,11 @@ function roundOngoing(round, s){
 
 function roundsHtml(rounds, rows, s, today){
   const cur = rounds[rounds.length - 1];
+  const jp = !!(s && s.kind === 'jp');             // 일본 체험단 = 계약 구성 이름표만 콘텐츠 종류로
   if (rounds.length < 2) {
     const p = periodHtml(cur.end, today);
     return '<section class="deal">' + (p ? '<div class="rnd">' + p + '</div>' : '')
-      + roundBody(cur, rows, s) + '</section>';
+      + roundBody(cur, rows, s, jp) + '</section>';
   }
   // ⭐회차별 요약이 아직 없으면(관리화면에서 방금 회차를 넣어 다음 수집 전) 행에서 직접 센다.
   //   업체 전체 요약(s)으로 폴백하면 새 2회차 머리줄에 "리뷰 15건 완료"가 찍힌다 —
@@ -782,7 +785,7 @@ function roundsHtml(rounds, rows, s, today){
       + (c ? '<span class="dim">계약 ' + c + '건</span>' : '')
       + '<span class="dim">리뷰 ' + (ps.uploaded || 0) + '건 완료</span>'
       + periodHtml(r.end, today) + '</summary>'
-      + '<div class="past-b">' + roundBody(r, rowsOfRound(rows, r.n), ps) + '</div></details>';
+      + '<div class="past-b">' + roundBody(r, rowsOfRound(rows, r.n), ps, jp) + '</div></details>';
   }).join('');
 }
 
