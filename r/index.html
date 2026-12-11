@@ -131,6 +131,37 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard",
 .cmp .bar i{display:block;height:100%;border-radius:3px;background:#9aa0aa}
 .cmp .bar i.me{background:var(--green)}
 .cmp .s{margin:7px 0 0;font-size:12.5px;color:var(--ink)}
+
+/* 관련 키워드 블로그 순위(12/11) — 플레이스 내용 아래 단추 하나 · 누르면 같은 화면에서 펼침 · 값이 없으면 단추째 없다
+   배지 색 = 3위 안 · 5위 안 · 10위 안 · 그 밖(ERP 키워드 모니터링 보고용 보기와 같은 네 단계) · 꼬리표 색도 ERP 그대로 */
+.blbtn{display:block;width:calc(100% - 24px);margin:12px 12px 0;padding:12px 14px;border:1.5px solid var(--dark);border-radius:12px;background:var(--card);font:inherit;font-size:14.5px;font-weight:700;color:var(--dark);cursor:pointer}
+.blbtn[aria-expanded="true"]{background:var(--soft);border-color:#c8c8c8;color:var(--ink2)}
+.blbtn:focus-visible{outline:2px solid var(--dark);outline-offset:2px}
+.blbox{margin:10px 12px 0}
+.blbox[hidden]{display:none}
+.blh{font-size:13px;font-weight:700;color:var(--ink2);margin:0 2px}
+.blh small{font-weight:500;color:var(--ink3);margin-left:4px}
+.blc{margin-top:8px;background:var(--card);border-radius:14px;border:1px solid var(--line);padding:12px 13px}
+.blq{font-size:15px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.blr{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+.bll{flex:none;width:56px;font-size:12px;color:var(--ink3);line-height:24px}
+.bli{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px 6px}
+.bli i{font-style:normal;font-size:12.5px;color:var(--ink3);line-height:24px}
+.bit{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.bg{display:inline-block;min-width:36px;text-align:center;padding:3px 6px;border-radius:8px;font-size:12px;font-weight:800;line-height:16px;background:#fff;border:1px solid #e5e7eb;font-variant-numeric:tabular-nums}
+.g3{color:#15803d;border-color:#bbf7d0}
+.g5{color:#1d4ed8;border-color:#bfdbfe}
+.g10{color:#b45309;border-color:#fde68a}
+.g0{color:#94a3b8}
+.st{display:inline-block;font-style:normal;font-size:10px;font-weight:800;padding:3px 5px;border-radius:6px;line-height:1.2}
+.st-blog{background:#dbeafe;color:#1d4ed8}
+.st-cafe{background:#dcfce7;color:#15803d}
+.st-infl{background:#ede9fe;color:#6d28d9}
+.st-old{background:#f1f5f9;color:#94a3b8}
+.st-ours{background:#4338ca;color:#fff}
+.blk{font-size:12px;color:var(--ink3);margin:10px 2px 0;line-height:1.65}
+.blk p{margin:0}
+.blk p+p{margin-top:3px}
 </style>
 </head>
 <body>
@@ -556,6 +587,122 @@ function foot(vol, cmp){
   return f;
 }
 
+/* ── 관련 키워드 블로그 순위(12/11 · 창구 rank_client_blog · 01_창구약속.md 6·7절) ──
+   플레이스 창구가 열려 그린 뒤 같은 열쇠로 한 번 부른다 · 실패·시간 초과·모양 틀림·키워드 0개 = 단추째 없음(플레이스 화면은 그대로).
+   BLOG.d = 모양을 확인한 응답 · BLOG.open = 펼침 상태(draw 가 다시 그려도 그대로) */
+const BLOG = {d: null, open: false};
+const B_OPEN = '관련 키워드 블로그 순위 보기', B_CLOSE = '블로그 순위 접기';
+const B_TYPES = {blog: ['st-blog', '블로그'], cafe: ['st-cafe', '카페'], influencer: ['st-infl', '인플'],
+                 post: ['st-blog', '포스트'], kin: ['st-old', '지식iN']};
+const B_OURS = '진행 글';
+const B_LEGEND = ' = 저희가 진행한 체험단, 블로그, 카페 글';
+const B_BASIS = '통합검색 = 네이버 검색 결과를 위에서부터 센 카드 순서 (플레이스, 클립 등 묶음 영역 제외)';
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const bRank = r => Number.isInteger(r) && r >= 1 && r <= 9999;
+const bDate = s => typeof s === 'string' && DRE.test(s) && iso(dt(s)) === s;
+const bGrade = r => r <= 3 ? 'g3' : r <= 5 ? 'g5' : r <= 10 ? 'g10' : 'g0';
+/* 한 날 목록 — null = 확인 못 함 · [] = 노출 없음 · undefined = 모양 틀림(그 키워드를 뺌)
+   항목 = r 1~9999 정수 · o 참거짓 · 통합은 t(모르는 종류 = blog) · 깨진 항목은 뺌 · 다 깨졌으면 노출 없음이 아니라 확인 못 함 */
+function bItems(list, typed){
+  if (list === null) return null;
+  if (!Array.isArray(list)) return undefined;
+  const out = [];
+  for (const x of list){
+    if (!isObj(x) || !bRank(x.r) || typeof x.o !== 'boolean') continue;
+    out.push({r: x.r, o: x.o, t: !typed ? null : typeof x.t === 'string' && hasOwn(B_TYPES, x.t) ? x.t : 'blog'});
+  }
+  if (list.length && !out.length) return null;
+  return out.sort((a, b) => a.r - b.r).slice(0, 20);
+}
+/* 12/11 대표님 「현재 노출현황만」 — last 하루 목록만 쓴다 · 옛 꼴 응답의 from·days 는 읽지도 그리지도 않는다(실패로 치지 않음) */
+function shapeBlog(d){
+  if (!isObj(d) || d.ok !== true || !Array.isArray(d.kws) || !bDate(d.last)) return null;
+  const kws = [];
+  for (const k of d.kws.slice(0, 100)){
+    if (!isObj(k) || typeof k.kw !== 'string' || !k.kw.trim()) continue;
+    const u = bItems(k.u, true), b = bItems(k.b, false);
+    if (u === undefined || b === undefined) continue;
+    kws.push({kw: k.kw, u, b});
+  }
+  return kws.length ? {last: d.last, kws} : null;
+}
+function bLine(label, list){
+  const r = el('div', 'blr');
+  r.appendChild(el('span', 'bll', label));
+  const v = el('span', 'bli');
+  if (list === null) v.appendChild(el('i', null, '확인 못 함'));
+  else if (!list.length) v.appendChild(el('i', null, '노출 없음'));
+  else for (const x of list){
+    const it = el('span', 'bit');
+    it.appendChild(el('b', 'bg ' + bGrade(x.r), x.r + '위'));
+    if (x.o) it.appendChild(el('em', 'st st-ours', B_OURS));
+    else if (x.t) it.appendChild(el('em', 'st ' + B_TYPES[x.t][0], B_TYPES[x.t][1]));
+    v.appendChild(it);
+  }
+  r.appendChild(v);
+  return r;
+}
+function bCard(k){
+  const c = el('div', 'blc');
+  c.append(el('div', 'blq', k.kw), bLine('통합검색', k.u), bLine('블로그탭', k.b));
+  return c;
+}
+function blogBox(){
+  const B = BLOG.d, wrap = el('div', 'bl');
+  const btn = el('button', 'blbtn', BLOG.open ? B_CLOSE : B_OPEN);
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', BLOG.open ? 'true' : 'false');
+  btn.setAttribute('aria-controls', 'blbox');
+  const box = el('div', 'blbox');
+  box.id = 'blbox';
+  box.hidden = !BLOG.open;
+  const h = el('div', 'blh', '키워드별 블로그 순위');
+  h.appendChild(el('small', null, md(dt(B.last)) + ' 기준'));
+  box.appendChild(h);
+  for (const k of B.kws) box.appendChild(bCard(k));
+  const lk = el('div', 'blk'), p1 = el('p');
+  p1.append(el('em', 'st st-ours', B_OURS), document.createTextNode(B_LEGEND));
+  lk.append(p1, el('p', null, B_BASIS));
+  box.appendChild(lk);
+  btn.addEventListener('click', () => {
+    BLOG.open = !BLOG.open;
+    btn.textContent = BLOG.open ? B_CLOSE : B_OPEN;
+    btn.setAttribute('aria-expanded', BLOG.open ? 'true' : 'false');
+    box.hidden = !BLOG.open;
+  });
+  wrap.append(btn, box);
+  return wrap;
+}
+function placeBlog(){                                     // 응답이 그린 뒤에 오면 지금 화면의 안내 글 바로 위에 끼운다
+  const f = app.querySelector(':scope > .foot');
+  if (!BLOG.d || !f || app.querySelector(':scope > .bl')) return;
+  f.before(blogBox());
+}
+async function loadBlog(t){
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(API_URL + '/rest/v1/rpc/rank_client_blog', {
+      method: 'POST',
+      headers: {apikey: API_KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify({t}),
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: ctl.signal
+    });
+    if (!r.ok) return;
+    const b = shapeBlog(await r.json());
+    if (!b) return;
+    BLOG.d = b;
+    placeBlog();
+  } catch (e) {
+    /* 실패·시간 초과 = 단추 없음 그대로 */
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /* idx = -1 이면 「전체」(목록) · 0 이상이면 그 키워드 자세히 */
 function draw(d, ks, idx, jump){
   const nodes = [hero(d, ks)];
@@ -571,7 +718,9 @@ function draw(d, ks, idx, jump){
     if (rc) nodes.push(rc);
   }
   if (!ks.length){
-    nodes.push(el('p', 'empty', '아직 순위 기록이 없습니다'), foot(false, cmpMode()));
+    nodes.push(el('p', 'empty', '아직 순위 기록이 없습니다'));
+    if (BLOG.d) nodes.push(blogBox());                    // 블로그 순위 단추 = 안내 글 바로 위
+    nodes.push(foot(false, cmpMode()));
     app.replaceChildren(...nodes);
     return;
   }
@@ -591,6 +740,7 @@ function draw(d, ks, idx, jump){
   } else {
     nodes.push(kwCard(ks[idx], r10));
   }
+  if (BLOG.d) nodes.push(blogBox());                      // 블로그 순위 단추 = 플레이스 내용 아래 · 안내 글 바로 위(펼침 상태 그대로)
   nodes.push(foot(idx < 0 ? ks.some(k => k.vol) : !!(ks[idx].vol || ks[idx].places), cmpMode()));   // 그 화면에 검색 수·가게 수가 보일 때만 · 리뷰 비교가 보일 때만
   app.replaceChildren(...nodes);
   const on = sel.querySelector('.on');
@@ -641,6 +791,7 @@ async function boot(){
     if (!d){ closed(); return; }
     const ks = prep(d);
     draw(d, ks, ks.length === 1 ? 0 : -1, false);
+    loadBlog(t);                                          // 플레이스가 열렸을 때만 · 같은 열쇠 · 우리 열람(o=1)도 같은 창구
   } catch (e) {
     closed();
   } finally {
