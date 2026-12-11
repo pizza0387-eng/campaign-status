@@ -145,7 +145,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard",
 .blq{font-size:15px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
 .blr{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
 .bll{flex:none;width:56px;font-size:12px;color:var(--ink3);line-height:28px}
-.bli{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px 6px}
+.bli{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px 6px}
 .bli i{font-style:normal;font-size:12.5px;color:var(--ink3);line-height:28px}
 /* 12/11 대표님 「진행글, 이런걸 위에놓고 아래 순위보이게끔」 — 한 칸 = 위 꼬리표 · 아래 순위(둘 다 키움)
    꼬리표가 하나라도 있는 줄(.tg)은 칸 높이를 맞춰 순위가 한 줄에 서고, 줄 이름도 순위 높이에 맞춘다 */
@@ -166,11 +166,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard",
 .st-old{background:#f1f5f9;color:#94a3b8}
 .st-ours{background:#4338ca;color:#fff}
 /* 12/11 가독성 — 통합검색·블로그탭 둘 다 노출 없는 키워드는 카드 대신 맨 아래 한 칸에 이름만 */
-.blz{margin-top:6px;background:var(--soft);border-radius:14px;border:1px solid var(--line);padding:10px 12px}
-.blzh{font-size:13px;font-weight:700;color:var(--ink2)}
-.blzh small{font-size:12px;font-weight:500;color:var(--ink3);margin-left:4px}
-.blzk{margin-top:4px;font-size:13px;color:var(--ink2);line-height:1.6}
-.blzn{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .blk{font-size:12px;color:var(--ink3);margin:10px 2px 0;line-height:1.65}
 .blk p{margin:0}
 .blk p+p{margin-top:3px}
@@ -607,7 +602,6 @@ const B_OPEN = '관련 키워드 블로그 순위 보기', B_CLOSE = '블로그 
 const B_TYPES = {blog: ['st-blog', '블로그'], cafe: ['st-cafe', '카페'], influencer: ['st-infl', '인플'],
                  post: ['st-blog', '포스트'], kin: ['st-old', '지식iN']};
 const B_OURS = '진행 글';
-const B_NONE = '노출 없는 키워드', B_NONE_SUB = '통합검색, 블로그탭 모두';
 const B_LEGEND = ' = 저희가 진행한 체험단, 블로그, 카페 글';
 const B_BASIS = '통합검색 = 네이버 검색 결과를 위에서부터 센 카드 순서 (플레이스, 클립 등 묶음 영역 제외)';
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -627,7 +621,8 @@ function bItems(list, typed){
   if (list.length && !out.length) return null;
   return out.sort((a, b) => a.r - b.r).slice(0, 20);
 }
-/* 12/11 대표님 「현재 노출현황만」 — last 하루 목록만 쓴다 · 옛 꼴 응답의 from·days 는 읽지도 그리지도 않는다(실패로 치지 않음) */
+/* 12/11 대표님 「현재 노출현황만」 — last 하루 목록만 쓴다 · 옛 꼴 응답의 from·days 는 읽지도 그리지도 않는다(실패로 치지 않음)
+   v = 검색량(차례에만 씀 · 화면에 안 보임) · 숫자가 아니거나 없으면 0 */
 function shapeBlog(d){
   if (!isObj(d) || d.ok !== true || !Array.isArray(d.kws) || !bDate(d.last)) return null;
   const kws = [];
@@ -635,7 +630,7 @@ function shapeBlog(d){
     if (!isObj(k) || typeof k.kw !== 'string' || !k.kw.trim()) continue;
     const u = bItems(k.u, true), b = bItems(k.b, false);
     if (u === undefined || b === undefined) continue;
-    kws.push({kw: k.kw, u, b});
+    kws.push({kw: k.kw, u, b, v: typeof k.v === 'number' && Number.isFinite(k.v) ? k.v : 0});
   }
   return kws.length ? {last: d.last, kws} : null;
 }
@@ -661,23 +656,29 @@ function bCard(k){
   c.append(el('div', 'blq', k.kw), bLine('통합검색', k.u), bLine('블로그탭', k.b));
   return c;
 }
-/* 12/11 가독성 — 노출 있는 키워드 먼저(두 줄 통틀어 가장 높은 순위 순 · 같으면 받은 순서) → 확인 못 함이 섞인 키워드(받은 순서)
-   → 두 줄 다 노출 없음([] · [])은 카드 대신 맨 아래 한 칸에 이름만(쉼표로) */
-function bBest(k){
-  let m = Infinity;
-  for (const x of [...(k.u || []), ...(k.b || [])]) if (x.r < m) m = x.r;
-  return m;
-}
-function bNone(names){
-  const c = el('div', 'blz'), h = el('div', 'blzh', B_NONE + ' ' + names.length + '개');
-  h.appendChild(el('small', null, B_NONE_SUB));
-  const k = el('div', 'blzk');                         // 이름 하나는 한 덩어리로 줄을 넘긴다(쉼표는 이름에 붙임)
-  names.forEach((n, i) => {
-    if (i) k.appendChild(document.createTextNode(' '));
-    k.appendChild(el('span', 'blzn', n + (i < names.length - 1 ? ',' : '')));
+/* 12/11 대표님 「전부 다 표시」·「키워드모니터링 그대로 옮겨놓는다」 — 노출 없는 키워드도 카드로 다 보인다 ·
+   차례 = ERP 키워드 모니터링 순위표(kwMonitor.ts sortKeywords)를 그대로 옮김:
+   「지역 맛집」(두 낱말 · 끝 맛집) 먼저(검색량 순) → 지역 묶음(그 지역 최대 검색량 순) → 지역 이름 → 검색량 · 같으면 받은 순서(id 순) */
+const bRegion = kw => (kw || '').trim().split(/\s+/)[0] || '';
+const bMatjip = kw => { const t = (kw || '').trim().split(/\s+/); return t.length === 2 && t[t.length - 1] === '맛집'; };
+const bVol = k => Number(k.v) || 0;
+function bSort(kws){
+  const w = Object.create(null);
+  for (const k of kws){
+    if (bMatjip(k.kw)) continue;
+    const reg = bRegion(k.kw);
+    w[reg] = Math.max(w[reg] || 0, bVol(k));
+  }
+  return [...kws].sort((a, b) => {
+    const ma = bMatjip(a.kw), mb = bMatjip(b.kw);
+    if (ma !== mb) return ma ? -1 : 1;
+    if (ma && mb) return bVol(b) - bVol(a);
+    const ra = bRegion(a.kw), rb = bRegion(b.kw);
+    const wa = w[ra] || 0, wb = w[rb] || 0;
+    if (wa !== wb) return wb - wa;
+    if (ra !== rb) return ra.localeCompare(rb, 'ko');
+    return bVol(b) - bVol(a);
   });
-  c.append(h, k);
-  return c;
 }
 function blogBox(){
   const B = BLOG.d, wrap = el('div', 'bl');
@@ -691,15 +692,7 @@ function blogBox(){
   const h = el('div', 'blh', '키워드별 블로그 순위');
   h.appendChild(el('small', null, md(dt(B.last)) + ' 기준'));
   box.appendChild(h);
-  const cards = [], none = [];
-  B.kws.forEach((k, i) => {
-    const best = bBest(k);
-    if (best === Infinity && Array.isArray(k.u) && Array.isArray(k.b)) none.push(k.kw);
-    else cards.push({k, best, i});
-  });
-  cards.sort((a, b) => (a.best === b.best ? 0 : a.best < b.best ? -1 : 1) || a.i - b.i);
-  for (const c of cards) box.appendChild(bCard(c.k));
-  if (none.length) box.appendChild(bNone(none));
+  for (const k of bSort(B.kws)) box.appendChild(bCard(k));
   const lk = el('div', 'blk'), p1 = el('p');
   p1.append(el('em', 'st st-ours', B_OURS), document.createTextNode(B_LEGEND));
   lk.append(p1, el('p', null, B_BASIS));
