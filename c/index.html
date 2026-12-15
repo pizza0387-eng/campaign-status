@@ -268,11 +268,88 @@ a:focus-visible,.go:focus-visible{outline:2px solid var(--brand); outline-offset
 .shot[hidden],.zoom[hidden]{display:none}
 .shot:focus-visible,.zoom-x:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
 
+/* ── 일본 체험단 표 나눔(릴스 · 피드) — jpTablesHtml ── */
+.jt{display:flex; flex-direction:column; gap:8px}
+.jt-h{display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; font-size:14.5px; padding:2px 2px 0}
+.jt-h b{font-weight:800; letter-spacing:-.01em}
+.jt-h span{font-size:12.5px; color:var(--ink-3)}
+.jtier{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; background:var(--raise);
+  color:var(--ink-2); font-size:11px; font-weight:700; white-space:nowrap; vertical-align:1px; letter-spacing:0}
+
+/* ── 일본 체험단 화면(summary.kind === 'jp' · jpPageHtml) — 2026-12-15 대표님
+   「일본체험단인걸 화면에서 알수있어야해 / 일본국기같은거도넣고 디자인도 다시해줘」.
+   ⭐전부 .jpv 안에서만 먹는다 — 샤오홍슈 화면(.jpv 없음)은 색·배치 그대로.
+   ⭐흰 바탕 + 중립 회색 · 일본 빨강(#BC002D)은 포인트(국기·윗줄·릴스 표시·리뷰 숫자)에만.
+   ⭐국기는 그림(SVG) — 국기 이모지는 윈도 PC 에서 「JP」 글자로 나온다. */
+body:has(.jpv){background:#FFFFFF}
+.jpv{--ground:#FFFFFF; --surface:#FFFFFF; --raise:#F5F6F7;
+  --ink:#15171B; --ink-2:#4F545C; --ink-3:#868B93; --line:#E6E7EA; --line-2:#D5D7DB;
+  --brand:#BC002D; --idle:#868B93; --idle-bg:#EEEFF1; --void:#D3D5D9;
+  display:flex; flex-direction:column; gap:14px}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body:has(.jpv){background:#111214}
+  :root:not([data-theme="light"]) .jpv{--ground:#111214; --surface:#1A1B1E; --raise:#222327;
+    --ink:#EEEFF1; --ink-2:#B3B6BC; --ink-3:#8B8F96; --line:#2A2C30; --line-2:#383A3F;
+    --brand:#F0566E; --idle:#8B8F96; --idle-bg:#26282C; --void:#3B3D42}
+}
+:root[data-theme="dark"] body:has(.jpv){background:#111214}
+:root[data-theme="dark"] .jpv{--ground:#111214; --surface:#1A1B1E; --raise:#222327;
+  --ink:#EEEFF1; --ink-2:#B3B6BC; --ink-3:#8B8F96; --line:#2A2C30; --line-2:#383A3F;
+  --brand:#F0566E; --idle:#8B8F96; --idle-bg:#26282C; --void:#3B3D42}
+.jp-head{position:relative; overflow:hidden; background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--radius); padding:19px 18px 15px; display:flex; flex-direction:column; gap:5px}
+.jp-head::before{content:""; position:absolute; left:0; right:0; top:0; height:3px; background:var(--brand)}
+.jp-badge{display:flex; align-items:center; gap:8px; margin-bottom:3px}
+.jp-flag{display:block; flex:none; width:30px; height:20px}
+.jp-head .kind{font-size:12.5px; font-weight:800; letter-spacing:.02em; color:var(--brand)}
+.jp-head h1{margin:0; font-size:22px; font-weight:800; letter-spacing:-.035em; line-height:1.32; text-wrap:balance}
+.jp-shop{display:block; font-size:14px; font-weight:700; color:var(--ink-2); letter-spacing:-.01em}
+.jp-head .stamp{white-space:normal; margin-top:2px}
+.jpv .deal{background:none; border:none; box-shadow:none; padding:0; gap:12px}
+.jp-kpi{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+.jp-k{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:11px 13px 10px;
+  display:flex; flex-direction:column; gap:3px; min-width:0}
+.jp-kl{font-size:12px; font-weight:700; color:var(--ink-3); white-space:nowrap}
+.jp-kv{display:flex; align-items:baseline; gap:4px; flex-wrap:wrap; line-height:1.1}
+.jp-kv b{font-size:27px; font-weight:800; letter-spacing:-.04em}
+.jp-kv i{font-style:normal; font-size:12.5px; font-weight:700; color:var(--ink-3); white-space:nowrap}
+.jp-k.hot .jp-kv b{color:var(--brand)}
+.jp-lanes{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+  padding:15px 16px 14px; display:flex; flex-direction:column; gap:13px}
+.jp-lane{display:flex; flex-direction:column; gap:7px}
+.jp-lane-h{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:13.5px}
+.jp-lane-h b{display:inline-flex; align-items:center; gap:7px; font-weight:800; letter-spacing:-.01em}
+.jp-lane-h b::before{content:""; width:9px; height:9px; border-radius:2px; background:var(--ink-2)}
+.jp-reel .jp-lane-h b::before{background:var(--brand)}
+.jp-lane-h span{color:var(--ink-2); font-weight:700; white-space:nowrap}
+.jpv .spec{text-align:left; padding-top:2px; border-top:1px solid var(--line)}
+.jpv .spec dt{margin:9px 0 4px}
+.jpv .spec dd{justify-content:flex-start}
+.jpv .jt{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; gap:0}
+.jpv .jt-h{padding:13px 16px 12px; border-bottom:1px solid var(--line); align-items:center}
+.jpv .jt-h b{display:inline-flex; align-items:center; gap:9px; font-size:15.5px}
+.jpv .jt-h b::before{content:""; width:4px; height:17px; border-radius:2px; background:var(--ink-2)}
+.jpv .jt-reel .jt-h b::before{background:var(--brand)}
+.jpv .jt-h span{margin-left:auto; font-weight:700; color:var(--ink-2)}
+.jpv .jtier{background:color-mix(in srgb,var(--brand) 8%,transparent); color:var(--brand)}
+.jpv .soon-l{margin:0; padding:0}
+.jpv .soon-l b{color:var(--ink-2); font-weight:800}
+
 .foot{font-size:12px; color:var(--ink-3); line-height:1.75; padding:0 2px}
 .state{padding:56px 18px; text-align:center; color:var(--ink-2); font-size:14.5px}
 
 @media (max-width:680px){
   .wrap{padding:20px 13px 56px; gap:12px}
+  .jpv{gap:12px}
+  .jp-head h1{font-size:20px}
+  .jp-kpi{gap:6px}
+  .jp-k{padding:10px 10px 9px}
+  .jp-kv b{font-size:23px}
+  /* 미선정 칸은 한 줄로 줄인다 — 폰에서 빈 카드 13장이 화면을 다 먹지 않게 */
+  .jpv tr.s-unfilled{padding:9px 15px}
+  .jpv tr.s-unfilled td.who-cell{display:none}
+  .jpv tr.s-unfilled td:not(.num)::before{display:none}
+  .jpv tr.s-unfilled td.num{top:50%; transform:translateY(-50%)}
   .who h1{font-size:20px}
   .deal{padding:17px 16px 15px; gap:13px}
   .deal-top{gap:12px}
@@ -336,6 +413,105 @@ const LABEL = Object.fromEntries(STATES);
 const TIERS = [['u1k', '1천 미만'], ['f1k', '1천 이상'], ['f10k', '1만 이상']];
 /* 일본 체험단(summary.kind === 'jp') — 같은 칸을 콘텐츠 종류로 읽는다. xhs_watch.JP_CONTRACT_TIERS 와 같은 키·같은 순서. */
 const JP_TIERS = [['u1k', '피드 사진+영상'], ['f1k', '릴스 3천 이상'], ['f10k', '릴스 1만 이상']];
+
+/* 일본 체험단 표 나눔 — 노션 쪽이 표 둘(릴스 · 피드)이라 광고주 화면도 표를 나눈다(2026-12-15 대표님
+   「릴스인지 피드인지 시트에는 나눠져있는데, 우리는안나눠져있어」). 순서 = 노션 쪽 그대로(릴스 → 피드).
+   ⭐어느 표의 줄인가 = 열쇠 꼬리(`1:reel-1`·`1:feed-1`)가 먼저, 없으면 종류 값(jtype: feed → 피드 · r3k·r10k → 릴스),
+     둘 다 없으면 「종류 확인 중」(자리 없음 · 줄이 있을 때만 나온다). 수집기 jp_row_names 와 같은 규칙.
+   ⭐No. 는 그 표 안의 노션 번호 — 릴스 No.1 과 피드 No.1 이 같이 있다. 표 밖(방문 배너·막대 풍선말)에선 「피드 No.1」·「릴스 3천 이상 No.1」.
+   ⭐미선정 자리는 표마다 계약 구성에서: 피드 = u1k · 릴스 = f1k + f10k.
+   ⛔샤오홍슈 업체(kind 없음)는 이 길을 안 탄다 — 화면 글자 그대로. */
+const JP_TABLES = [['reel', '릴스'], ['feed', '피드 (사진+영상)'], ['', '종류 확인 중']];
+const JP_SHORT = { reel: '릴스 ', feed: '피드 ', '': '' };   // 종류 확인 중 줄은 옛 「No.3」 그대로(표 제목이 따로 말한다)
+const JP_REEL_TIER = { r3k: ['3천 이상', '릴스 3천 이상'], r10k: ['1만 이상', '릴스 1만 이상'] };
+
+function jpTableOf(r){
+  if (!r) return '';
+  if (r._jt !== undefined) return r._jt;           // jpGroups 가 붙인 표(미선정 칸 포함)
+  const rest = String(r.key || '').replace(/^[^:]*:/, '');
+  const m = /^(feed|reel)-/.exec(rest);
+  if (m) return m[1];
+  const t = r.jtype;
+  return t === 'feed' ? 'feed' : (t === 'r3k' || t === 'r10k') ? 'reel' : '';
+}
+
+/* 표 밖에서 줄을 부르는 이름 — 「피드 No.1」 · 「릴스 3천 이상 No.1」 · 「릴스 1만 이상 No.2」(2026-12-15 대표님
+   「누가 어떤 체험단인지 모르는게 아쉬운데」). 릴스인데 단계를 모르는 줄·미선정 칸 = 「릴스 No.3」. */
+function jpNoLabel(r){
+  const g = jpTableOf(r);
+  const tier = (g === 'reel' && Object.prototype.hasOwnProperty.call(JP_REEL_TIER, r.jtype)) ? JP_REEL_TIER[r.jtype][1] + ' ' : '';
+  return (tier || JP_SHORT[g]) + 'No.' + r.no;
+}
+
+/* 표마다 줄 + 미선정 칸 → [{g, title, slots, rows}] (빈 표는 뺀다). 계약 구성 칸이 하나도 없고
+   표를 가를 줄도 없으면 null — 그때는 옛 표 하나 그대로(계약 건수만큼 미선정). */
+function jpGroups(rows, tiers){
+  const t = tiers || {};
+  const slots = { reel: (cnum(t.f1k) || 0) + (cnum(t.f10k) || 0), feed: cnum(t.u1k) || 0, '': 0 };
+  const list = rows || [];
+  if (!slots.reel && !slots.feed && !list.some(r => jpTableOf(r))) return null;
+  return JP_TABLES.map(([g, title]) => {
+    const mine = list.filter(r => jpTableOf(r) === g);
+    // ⭐자리 안 빈 번호(open)는 회차 전체 번호라 표마다 쓰지 않는다 — 표 안에선 마지막 번호 다음부터
+    const padded = padRows(mine, slots[g] || null, []).map(r => Object.assign({}, r, { _jt: g }));
+    return { g, title, slots: slots[g], rows: padded };
+  }).filter(x => x.rows.length);
+}
+
+function jpTablesHtml(groups, round, all){
+  if (!groups.length) return tableHtml([], round);
+  const withOffer = hasOfferCol(all, round);       // 표마다 칸이 같게 — 회차 전체로 한 번 정한다
+  return groups.map(x => '<div class="jt jt-' + (x.g || 'unk') + '"><div class="jt-h"><b>' + esc(x.title) + '</b>'
+      + (x.slots ? '<span>계약 ' + x.slots + '명</span>' : '') + '</div>'
+      + tableHtml(x.rows, round, { withOffer, reelTier: x.g === 'reel' }) + '</div>').join('');
+}
+
+function jpTierHtml(r){
+  const t = Object.prototype.hasOwnProperty.call(JP_REEL_TIER, r.jtype) ? JP_REEL_TIER[r.jtype] : null;
+  return t ? '<span class="jtier" title="' + esc(t[1]) + '">' + esc(t[0]) + '</span>' : '';
+}
+
+/* 일본 국기 — 흰 바탕 3:2 · 가운데 빨간 원(지름 = 높이의 3/5) · 얇은 회색 테두리.
+   ⛔국기 이모지는 윈도 PC 에서 「JP」 글자로 나와서 그림으로 넣는다. */
+const JP_FLAG = '<svg class="jp-flag" viewBox="0 0 30 20" width="30" height="20" role="img" aria-label="일본 국기">'
+  + '<rect x=".5" y=".5" width="29" height="19" rx="1.5" fill="#FFFFFF" stroke="#C8CACE"/>'
+  + '<circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>';
+
+const HELD_ROW = r => r.status !== 'cancelled' && r.status !== 'unfilled' && r.status !== 'empty';
+
+/* 일본 화면 회차 본문 — 숫자 셋(섭외 확보 · 방문 예정 · 리뷰 업로드) → 표마다 진행 막대 → 표(릴스 · 피드).
+   막대 칸은 표의 줄과 1:1(나눈 표 순서 그대로) · 풍선말은 「릴스 3천 이상 No.1」. */
+function jpRoundBody(round, groups, padded, s, contract){
+  const held = padded.filter(HELD_ROW).length;
+  const soon = padded.filter(r => r.status === 'scheduled').length;
+  const kpi = (label, n, tail, hot) => '<div class="jp-k' + (hot ? ' hot' : '') + '"><span class="jp-kl">' + label
+    + '</span><span class="jp-kv"><b class="mono">' + n + '</b><i class="mono">' + tail + '</i></span></div>';
+  const lane = x => '<div class="jp-lane jp-' + (x.g || 'unk') + '"><div class="jp-lane-h"><b>' + esc(x.title)
+    + '</b><span class="mono">' + x.rows.filter(HELD_ROW).length + (x.slots ? ' / ' + x.slots : '') + '명</span></div>'
+    + meterHtml(x.rows, jpNoLabel) + '</div>';
+  return guideHtml(hasOfferCol(padded, round) ? '' : round.offer, round.visit_hours)
+    + '<div class="jp-kpi">'
+      + kpi('섭외 확보', held, contract ? '/ ' + contract + '명' : '명')
+      + kpi('방문 예정', soon, '명')
+      + kpi('리뷰 업로드', s.uploaded || 0, contract ? '/ ' + contract + '건' : '건', true) + '</div>'
+    + '<div class="jp-lanes">' + groups.map(lane).join('') + keysHtml(padded)
+      + specHtml(contract, round.tiers, true) + '</div>'
+    + perfHtml(s)
+    + jpTablesHtml(groups, round, padded);
+}
+
+/* 일본 화면 전체 — 머리(국기 · 「일본 체험단」 · 가게 이름 · 「일본 체험단 진행 현황」) · 방문 예정 · 회차 · 꼬리말. */
+function jpPageHtml(d, rows, rounds, s, multi, today){
+  return '<div class="jpv"><header class="jp-head">'
+    + '<div class="jp-badge">' + JP_FLAG + '<span class="kind">일본 체험단</span></div>'
+    + '<h1><span class="jp-shop">' + esc(d.name) + '</span>일본 체험단 진행 현황</h1>'
+    + '<div class="stamp">' + (d.fetched_at ? '마지막 확인 ' + esc(d.fetched_at) : '첫 확인을 준비하고 있습니다') + '</div>'
+    + '</header>'
+    + upcomingHtml(upcoming(rows, today), multi, rounds, true)
+    + roundsHtml(rounds, rows, s, today)
+    + '<footer class="foot">마지막 변경 ' + esc(d.last_change || '—') + ' · 이 페이지는 자동으로 갱신됩니다.<br>'
+    + '팔로워 수는 집계 시점에 따라 달라질 수 있습니다.</footer></div>';
+}
 
 function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -445,7 +621,7 @@ function soonOfferHtml(text){
   return '<span class="soon-offer' + (long ? ' long' : '') + '">' + multiline(text) + '</span>';
 }
 
-function upcomingHtml(list, multi, rounds){
+function upcomingHtml(list, multi, rounds, jp){
   if (!list.length) return '';
   const t0 = list.filter(x => x.gap === 0).length;
   const t1 = list.filter(x => x.gap === 1).length;
@@ -466,7 +642,8 @@ function upcomingHtml(list, multi, rounds){
         // ⭐회차가 둘이면 번호만으로는 표에서 못 찾는다 (1회차 No.2 와 2회차 No.2 가 둘 다 있다)
         const tag = (multi && x.r.round) ? x.r.round + '회차 ' : '';
         const party = partyLabel(x.r.party);
-        return '<li><b class="mono">' + esc(tag) + 'No.' + esc(x.r.no) + '</b> '
+        // ⭐일본 체험단은 표가 둘이라 「피드 No.1」(릴스 No.1 과 갈린다 · 2026-12-15)
+        return '<li><b class="mono">' + esc(tag) + (jp ? esc(jpNoLabel(x.r)) : 'No.' + esc(x.r.no)) + '</b> '
           + esc(x.r.id || '섭외 진행 중')
           + soonOfferHtml(soonOffer(x.r, rounds))
           + '<span class="soon-d">' + (w ? '<em>' + w + '</em> ' : '')
@@ -600,12 +777,12 @@ function openNos(round, s){
 /* 한 줄 최대 칸 수. 넘으면 줄을 나눠 줄마다 칸 수를 고르게 한다(114칸 → 3줄 × 38).
    45칸 이하는 예전 그대로 한 줄 — 출력 HTML 도 같다. 접기는 폰(680px 이하)에서만 켜진다. */
 const METER_COLS = 45;
-function meterHtml(rows){
+function meterHtml(rows, nameOf){
   const lines = Math.ceil(rows.length / METER_COLS);
   const cls = lines > 1 ? 'meter multi" style="--cols:' + Math.ceil(rows.length / lines) : 'meter';
   return '<div class="' + cls + '" role="img" aria-label="계약 자리별 진행 상태">'
     + rows.map(r => '<i class="m-' + r.status + '" title="'
-        + esc('No.' + r.no + ' · ' + (LABEL[r.status] || r.status)) + '"></i>').join('')
+        + esc((nameOf ? nameOf(r) : 'No.' + r.no) + ' · ' + (LABEL[r.status] || r.status)) + '"></i>').join('')
     + '</div>';
 }
 
@@ -674,7 +851,7 @@ function offerCellHtml(text){
     + (notes.length ? '<span class="offer-note">' + notes.map(esc).join('<br>') + '</span>' : '');
 }
 
-function rowHtml(r, offer){
+function rowHtml(r, offer, reelTier){
   const st = r.status || 'recruited';
   const cell = (label, html, empty, cls) =>
     '<td class="c' + (empty ? ' dash' : '') + (cls ? ' ' + cls : '') +
@@ -699,7 +876,7 @@ function rowHtml(r, offer){
   return '<tr class="s-' + st + '">'
     + '<td class="c num">' + esc(r.no) + '</td>'
     + '<td class="who-cell"><span class="idn' + (named ? ' mono' : '') + '">'
-      + (named || '—') + '</span>' + note + '</td>'
+      + (named || '—') + '</span>' + (reelTier && named ? jpTierHtml(r) : '') + note + '</td>'
     + (offer === undefined ? '' : offerTd())
     + cell('팔로워', '<span class="mono">' + esc(r.followers) + '</span>', !r.followers)
     + cell('방문 일시', '<span class="mono">' + esc(r.visit) + '</span>' + partyHtml(r), !r.visit)
@@ -708,13 +885,14 @@ function rowHtml(r, offer){
     + '</tr>';
 }
 
-function tableHtml(rows, round){
-  const withOffer = hasOfferCol(rows, round);
+/* opt(일본 표 나눔만) = { withOffer: 회차 전체로 정한 제공내역 칸 · reelTier: 릴스 표면 이름 옆 3천/1만 칩 } — 없으면 옛 글자 그대로 */
+function tableHtml(rows, round, opt){
+  const withOffer = (opt && opt.withOffer !== undefined) ? opt.withOffer : hasOfferCol(rows, round);
   return '<div class="scroll"><table><thead><tr>'
     + '<th class="c">No.</th><th>인플루언서</th>' + (withOffer ? '<th>제공내역</th>' : '')
     + '<th class="c">팔로워</th><th class="c">방문 일시</th>'
     + '<th class="c">상태</th><th class="c">리뷰</th></tr></thead><tbody>'
-    + (rows.map(r => rowHtml(r, withOffer ? offerOfRow(r, round) : undefined)).join('')
+    + (rows.map(r => rowHtml(r, withOffer ? offerOfRow(r, round) : undefined, opt && opt.reelTier)).join('')
        || '<tr><td colspan="6" class="state">아직 등록된 체험단이 없습니다.</td></tr>')
     + '</tbody></table></div>';
 }
@@ -722,7 +900,10 @@ function tableHtml(rows, round){
 /* 회차 하나의 본문 (진행 점수 · 계약 구성 · 미터 · 범례 · 성과 · 표). */
 function roundBody(round, rows, s, jp){
   const contract = cnum(round.contract);
-  const padded = padRows(rows, contract, openNos(round, s));
+  // 일본 체험단 = 표를 나눈다(릴스 · 피드 — jpGroups) · 막대 칸은 표의 줄과 1:1 이라 나눈 표 순서대로 잇는다
+  const groups = jp ? jpGroups(rows, round.tiers) : null;
+  const padded = groups ? [].concat(...groups.map(x => x.rows)) : padRows(rows, contract, openNos(round, s));
+  if (groups) return jpRoundBody(round, groups, padded, s, contract);
   // ⭐안내는 **그 회차 것**이다 (2026-09-18). 회차마다 제공 조건이 달라서
   //   맨 위에 한 벌로 내면 어느 회차 이야기인지 광고주가 알 수 없다.
   // ⭐제공내역은 표에 사람마다 나오면 상자에서 뺀다(2026-11-18 대표님 「기존 제공내역 빼고」) —
@@ -865,6 +1046,8 @@ function render(d){
 
   const jp = s.kind === 'jp';                      // 일본 체험단(인스타그램·틱톡) — 키가 없으면 지금 화면 글자 그대로
   document.title = d.name + (jp ? ' 일본 체험단 현황' : ' 샤오홍슈 체험단 현황');
+  // 일본 체험단 = 따로 그린 화면(국기 · 새 배치 — jpPageHtml) · 샤오홍슈는 아래 글자 그대로
+  if (jp){ document.getElementById('app').innerHTML = jpPageHtml(d, rows, rounds, s, multi, today); return; }
   document.getElementById('app').innerHTML = `
     <header class="head">
       <div class="who">
@@ -875,7 +1058,7 @@ function render(d){
                                          : '첫 확인을 준비하고 있습니다'}</div>
     </header>
 
-    ${upcomingHtml(upcoming(rows, today), multi, rounds)}
+    ${upcomingHtml(upcoming(rows, today), multi, rounds, jp)}
     ${linkNoteHtml(rows, jp)}
     ${roundsHtml(rounds, rows, s, today)}
 
