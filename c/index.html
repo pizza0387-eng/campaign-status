@@ -495,10 +495,13 @@ body:has(.jpv){background:#FFFFFF}
 :root[data-kind="xhs"] tr.s-uploaded td.num{box-shadow:inset 3px 0 0 var(--done); color:var(--done); font-weight:700}
 :root[data-kind="xhs"] tr.s-unfilled td{background:none; padding-top:7px; padding-bottom:7px}
 :root[data-kind="xhs"] .tag{padding:4px 10px; font-size:12px}
-/* 넓은 화면에서 리뷰 칸이 표 밖으로 밀려 잘리지 않게 — 이름·제공내역 칸 최소 폭을 줄이고, 단추 둘은 칸 안에서 아래로 접힌다 */
-:root[data-kind="xhs"] td,:root[data-kind="xhs"] thead th{padding-left:10px; padding-right:10px}
-:root[data-kind="xhs"] .who-cell{min-width:150px}
-:root[data-kind="xhs"] .offer{min-width:140px; max-width:240px}
+/* 넓은 화면에서 리뷰 칸이 표 밖으로 밀려 잘리지 않게 — 이름·제공내역 칸 최소 폭을 줄이고, 단추 둘은 칸 안에서 아래로 접힌다
+   ⭐여백·폭 세 줄은 넓은 화면에서만(휴대폰 카드의 칸 이름표 자리 = 위 680px 이하 줄 그대로) */
+@media (min-width:681px){
+  :root[data-kind="xhs"] td,:root[data-kind="xhs"] thead th{padding-left:10px; padding-right:10px}
+  :root[data-kind="xhs"] .who-cell{min-width:150px}
+  :root[data-kind="xhs"] .offer{min-width:140px; max-width:240px}
+}
 :root[data-kind="xhs"] td.act{white-space:normal}
 :root[data-kind="xhs"] td.act .go{margin:2px 0}
 :root[data-kind="xhs"] .go{border-radius:999px; background:var(--brand-fill); padding:6px 14px; line-height:1.45;
