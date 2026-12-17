@@ -127,7 +127,7 @@ body{
 .guide dd{font-size:14px; line-height:1.55; color:var(--ink); overflow-wrap:anywhere}
 @media (max-width:540px){ .guide>div{grid-template-columns:1fr; gap:2px} }
 
-/* ── 리뷰 링크 안내 ── 2026-10-21 대표님 요청. 리뷰 링크가 하나라도 있을 때만 나온다(linkNoteHtml).
+/* ── 리뷰 링크 안내 ── 2026-10-21. 리뷰 링크가 하나라도 있을 때만 나온다(linkNoteHtml).
    ⭐경고가 아니라 안내라 상태색·브랜드색을 안 쓴다(레드 = 브랜드이자 경고로 읽힌다 — 맨 위 토큰 주석).
      데이터 카드(흰 바탕·그림자)와 갈리게 한 톤 낮은 바탕(--raise)에 그림자 없이 둔다. */
 .lnote{background:var(--raise); border:1px solid var(--line); border-radius:var(--radius);
@@ -249,7 +249,7 @@ tr.s-unfilled td{background:repeating-linear-gradient(135deg,transparent,transpa
 a:focus-visible,.go:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
 .dash{color:var(--void)}
 
-/* ── 따종 리뷰 캡처 ── 2026-10-24 대표님 요청. 「리뷰 보기」 옆 작은 그림 → 누르면 크게(shotHtml · openShot).
+/* ── 따종 리뷰 캡처 ── 2026-10-24. 「리뷰 보기」 옆 작은 그림 → 누르면 크게(shotHtml · openShot).
    ⭐버튼으로 감싸서 키보드 Enter·Space 도 그대로 먹는다. 크게 보기 바탕은 다크모드에서도 검은 반투명 그대로.
    ⛔.shot·.zoom 은 display 를 직접 정해서 hidden 속성이 안 먹는다 — [hidden] 줄을 지우지 말 것. */
 .act .go,.shot{vertical-align:middle}
@@ -276,8 +276,8 @@ a:focus-visible,.go:focus-visible{outline:2px solid var(--brand); outline-offset
 .jtier{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; background:var(--raise);
   color:var(--ink-2); font-size:11px; font-weight:700; white-space:nowrap; vertical-align:1px; letter-spacing:0}
 
-/* ── 일본 체험단 화면(summary.kind === 'jp' · jpPageHtml) — 2026-12-15 대표님
-   「일본체험단인걸 화면에서 알수있어야해 / 일본국기같은거도넣고 디자인도 다시해줘」.
+/* ── 일본 체험단 화면(summary.kind === 'jp' · jpPageHtml) — 2026-12-15.
+   일본 체험단인 것을 화면에서 알 수 있게(국기 · 따로 디자인).
    ⭐전부 .jpv 안에서만 먹는다 — 샤오홍슈 화면(.jpv 없음)은 색·배치 그대로.
    ⭐흰 바탕 + 중립 회색 · 일본 빨강(#BC002D)은 포인트(국기·윗줄·릴스 표시·리뷰 숫자)에만.
    ⭐국기는 그림(SVG) — 국기 이모지는 윈도 PC 에서 「JP」 글자로 나온다. */
@@ -386,6 +386,151 @@ body:has(.jpv){background:#FFFFFF}
   .go{padding:9px 16px; font-size:13.5px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ── 샤오홍슈 화면 새 옷 (2026-12-17 · 샤오홍슈 체험단다운 디자인) ──
+   ⭐render() 가 샤오홍슈 업체일 때만 <html data-kind="xhs"> 를 단다 → 아래 줄은 전부 그 표식 안에서만 먹는다.
+     일본 화면(.jpv · 12/15 새 판)과 불러오기 실패 화면은 표식이 없어 위 모양 그대로다.
+   ⭐HTML 글자는 그대로 — 옷(CSS)만 갈아입는다(tests/test_viewer_jp_split.js ① 이 옛 판과 글자 비교).
+   ⭐샤오홍슈 앱 느낌 = 옅은 회색 바탕 + 흰 카드 · 둥근 모서리 · 부드러운 그림자 · 알약 배지·단추.
+     레드(#FF2442)는 포인트에만(가게 이름 · 큰 진행 숫자 · 리뷰 보기 단추 · 머리 배지 · 오늘/내일).
+   ⭐상태색은 레드와 다른 색(초록 = 리뷰 업로드 · 파랑 = 방문 완료 · 보라 = 방문 예정 · 회색 = 섭외 완료).
+     흰 글자를 얹는 레드는 한 톤 짙은 --brand-fill(대비 4.5 이상) · 연분홍 바탕 글자는 --brand-ink.
+   ⛔샤오홍슈 로고 모양(빨간 네모 안 흰 글씨)을 흉내 내지 않는다(남의 상표) — 배지는 글자 알약뿐. */
+:root[data-kind="xhs"]{
+  --ground:#F5F5F7;  --surface:#FFFFFF;  --raise:#F2F2F5;
+  --ink:#1C1C21;     --ink-2:#4E4E57;    --ink-3:#686872;
+  --line:#ECECEF;    --line-2:#DADAE0;   --card-line:transparent;
+  --brand:#FF2442;   --brand-fill:#E5153D; --brand-tint:#FFECEF; --brand-ink:#D10833;
+  --done:#0B7A5C;    --done-bg:#E3F5EE;
+  --plan:#2459C2;    --plan-bg:#E8EFFC;
+  --wait:#6A44D0;    --wait-bg:#F0EBFD;
+  --idle:#555B68;    --idle-bg:#EEF0F3;
+  --void:#E0E0E6;
+  --shadow:0 1px 2px rgba(20,20,30,.04), 0 8px 22px -10px rgba(20,20,30,.12);
+  --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root[data-kind="xhs"]:not([data-theme="light"]){
+    --ground:#0F0F11;  --surface:#1A1A1D;  --raise:#232327;
+    --ink:#F2F2F4;     --ink-2:#B9B9C2;    --ink-3:#9A9AA4;
+    --line:#2A2A2F;    --line-2:#3A3A41;   --card-line:#26262B;
+    --brand:#FF4D66;   --brand-fill:#E5153D; --brand-tint:#3A1820; --brand-ink:#FF8597;
+    --done:#3DD6A3;    --done-bg:#0F3328;
+    --plan:#7EA8FF;    --plan-bg:#172645;
+    --wait:#B79CFF;    --wait-bg:#2A2147;
+    --idle:#A3A7B1;    --idle-bg:#26272C;
+    --void:#3A3A41;    --shadow:none;
+  }
+}
+:root[data-kind="xhs"][data-theme="dark"]{
+  --ground:#0F0F11;  --surface:#1A1A1D;  --raise:#232327;
+  --ink:#F2F2F4;     --ink-2:#B9B9C2;    --ink-3:#9A9AA4;
+  --line:#2A2A2F;    --line-2:#3A3A41;   --card-line:#26262B;
+  --brand:#FF4D66;   --brand-fill:#E5153D; --brand-tint:#3A1820; --brand-ink:#FF8597;
+  --done:#3DD6A3;    --done-bg:#0F3328;
+  --plan:#7EA8FF;    --plan-bg:#172645;
+  --wait:#B79CFF;    --wait-bg:#2A2147;
+  --idle:#A3A7B1;    --idle-bg:#26272C;
+  --void:#3A3A41;    --shadow:none;
+}
+:root[data-kind="xhs"] .wrap{gap:16px}
+
+/* 머리 — 가게 이름 크게(레드) + 「샤오홍슈 小红书」 연분홍 알약 */
+:root[data-kind="xhs"] .head{align-items:center; padding:4px 2px 2px}
+:root[data-kind="xhs"] .who{align-items:center; gap:8px 10px}
+:root[data-kind="xhs"] .who h1{font-size:26px; line-height:1.3; letter-spacing:-.04em}
+:root[data-kind="xhs"] .who .kind{border:none; background:var(--brand-tint); color:var(--brand-ink);
+  font-weight:800; letter-spacing:.02em; padding:4px 11px}
+
+/* 카드 공통 — 흰 카드 · 테두리 대신 그림자(다크는 옅은 테두리) */
+:root[data-kind="xhs"] .soon,
+:root[data-kind="xhs"] .deal,
+:root[data-kind="xhs"] .past{border:1px solid var(--card-line); border-radius:var(--radius); box-shadow:var(--shadow)}
+
+/* 다가오는 방문 — 오늘·내일이면 위쪽에 연분홍이 번진다(경고 테두리 대신) · 오늘/내일 = 레드 알약 */
+:root[data-kind="xhs"] .soon{padding:16px 18px 12px; gap:8px}
+:root[data-kind="xhs"] .soon.hot{border-color:var(--card-line); box-shadow:var(--shadow);
+  background:linear-gradient(180deg,var(--brand-tint),var(--surface) 72px)}
+:root[data-kind="xhs"] .soon-h{font-size:14.5px; font-weight:800; color:var(--ink)}
+:root[data-kind="xhs"] .soon.hot .soon-h{color:var(--brand-ink)}
+:root[data-kind="xhs"] .soon-l{margin:0; padding:0; gap:0}
+:root[data-kind="xhs"] .soon-l li{padding:10px 0; border-top:1px solid var(--line); gap:6px 9px; align-items:center}
+:root[data-kind="xhs"] .soon-l li:first-child{border-top:none; padding-top:4px}
+:root[data-kind="xhs"] .soon-l b{padding:1px 8px; border-radius:999px; background:var(--raise); color:var(--ink-2); font-weight:700}
+:root[data-kind="xhs"] .soon-d{color:var(--ink-2)}
+:root[data-kind="xhs"] .soon-d em{display:inline-block; padding:1px 8px; margin-right:2px; border-radius:999px;
+  background:var(--brand-fill); color:#fff; font-size:12px; font-weight:800}
+
+/* 리뷰 링크 안내 — 안내라 경고색 없이 한 톤 낮은 회색 바탕 · 그림자 없음 */
+:root[data-kind="xhs"] .lnote{background:var(--raise); border:none; border-radius:var(--radius); padding:14px 18px}
+
+/* 회차 카드 */
+:root[data-kind="xhs"] .deal{padding:22px 22px 18px; gap:16px}
+:root[data-kind="xhs"] .guide{background:var(--raise); border:none; box-shadow:none; border-radius:12px; padding:13px 16px}
+:root[data-kind="xhs"] .guide dd{margin:0}
+:root[data-kind="xhs"] .per{background:var(--raise); padding:3px 11px; font-weight:600}
+:root[data-kind="xhs"] .per.near{background:var(--ink); color:var(--surface)}
+:root[data-kind="xhs"] .per.done{background:var(--idle-bg); color:var(--ink-3)}
+:root[data-kind="xhs"] .score .n{font-size:56px; color:var(--brand)}
+:root[data-kind="xhs"] .score .cap{font-weight:700}
+:root[data-kind="xhs"] .spec dd{gap:6px}
+:root[data-kind="xhs"] .spec dd span{padding:3px 11px; border-radius:999px; background:var(--raise); white-space:nowrap}
+:root[data-kind="xhs"] .meter{gap:4px}
+:root[data-kind="xhs"] .meter i{height:12px; border-radius:999px}
+:root[data-kind="xhs"] .m-unfilled{border-color:var(--line-2)}
+:root[data-kind="xhs"] .keys u{border-radius:50%}
+:root[data-kind="xhs"] .perf{padding:10px 14px; border-radius:12px; background:var(--raise)}
+:root[data-kind="xhs"] .past>summary{padding:15px 18px}
+:root[data-kind="xhs"] .past.on{border-color:var(--card-line)}
+:root[data-kind="xhs"] .past .now{background:var(--brand-fill); padding:2px 9px}
+:root[data-kind="xhs"] .past .now.done{background:var(--idle-bg); color:var(--ink-3)}
+:root[data-kind="xhs"] .past>summary::after{padding:2px 10px; border-radius:999px; background:var(--raise); color:var(--ink-2)}
+
+/* 명단 — 넓은 화면 = 둥근 머리줄 표 · 리뷰 업로드 완료 줄은 옅은 초록 + 왼쪽 초록 줄 · 미선정 줄은 얇게 */
+:root[data-kind="xhs"] table{border-collapse:separate; border-spacing:0}
+:root[data-kind="xhs"] thead th{background:var(--raise); border-bottom:none; font-size:12px; letter-spacing:.02em}
+:root[data-kind="xhs"] thead th:first-child{border-radius:10px 0 0 10px}
+:root[data-kind="xhs"] thead th:last-child{border-radius:0 10px 10px 0}
+:root[data-kind="xhs"] tbody tr:first-child td{border-top:none}
+:root[data-kind="xhs"] tr.s-uploaded td{background:color-mix(in srgb,var(--done-bg) 60%,transparent)}
+:root[data-kind="xhs"] tr.s-uploaded td.num{box-shadow:inset 3px 0 0 var(--done); color:var(--done); font-weight:700}
+:root[data-kind="xhs"] tr.s-unfilled td{background:none; padding-top:7px; padding-bottom:7px}
+:root[data-kind="xhs"] .tag{padding:4px 10px; font-size:12px}
+/* 넓은 화면에서 리뷰 칸이 표 밖으로 밀려 잘리지 않게 — 이름·제공내역 칸 최소 폭을 줄이고, 단추 둘은 칸 안에서 아래로 접힌다 */
+:root[data-kind="xhs"] td,:root[data-kind="xhs"] thead th{padding-left:10px; padding-right:10px}
+:root[data-kind="xhs"] .who-cell{min-width:150px}
+:root[data-kind="xhs"] .offer{min-width:140px; max-width:240px}
+:root[data-kind="xhs"] td.act{white-space:normal}
+:root[data-kind="xhs"] td.act .go{margin:2px 0}
+:root[data-kind="xhs"] .go{border-radius:999px; background:var(--brand-fill); padding:6px 14px; line-height:1.45;
+  box-shadow:0 4px 12px -5px color-mix(in srgb,var(--brand) 70%,transparent)}
+:root[data-kind="xhs"] .go.alt{background:var(--surface); color:var(--ink-2); border:1px solid var(--line-2); box-shadow:none}
+
+@media (max-width:680px){
+  :root[data-kind="xhs"] .who h1{font-size:22px}
+  :root[data-kind="xhs"] .soon{padding:14px 15px 10px}
+  :root[data-kind="xhs"] .deal{padding:18px 14px 14px; gap:14px}
+  :root[data-kind="xhs"] .score .n{font-size:48px}
+  :root[data-kind="xhs"] .spec dd{justify-content:flex-start}
+  :root[data-kind="xhs"] .meter i{height:14px}
+  /* 표 = 줄마다 둥근 카드 · 미선정은 번호 + 「미선정」 얇은 한 줄(번호는 다 보인다) */
+  :root[data-kind="xhs"] tbody{display:flex; flex-direction:column; gap:8px}
+  :root[data-kind="xhs"] tbody tr,
+  :root[data-kind="xhs"] tbody tr:first-child{border:1px solid var(--line); border-radius:14px; padding:14px 14px 12px}
+  :root[data-kind="xhs"] td.num{top:14px; right:14px}
+  :root[data-kind="xhs"] tr.s-uploaded{background:color-mix(in srgb,var(--done-bg) 70%,transparent);
+    border-color:color-mix(in srgb,var(--done) 30%,transparent)!important}
+  :root[data-kind="xhs"] tr.s-uploaded td{background:none}
+  :root[data-kind="xhs"] tr.s-uploaded td.num{box-shadow:none}
+  :root[data-kind="xhs"] tr.s-unfilled{display:flex; align-items:center; gap:10px; padding:6px 14px!important;
+    background:none; border-style:dashed!important}
+  :root[data-kind="xhs"] tr.s-unfilled td{padding:0}
+  :root[data-kind="xhs"] tr.s-unfilled .tag{padding:2px 9px}
+  :root[data-kind="xhs"] tr.s-unfilled + tr.s-unfilled{margin-top:-4px}
+  :root[data-kind="xhs"] tr.s-unfilled td.who-cell{display:none}
+  :root[data-kind="xhs"] tr.s-unfilled td:not(.num)::before{display:none}
+  :root[data-kind="xhs"] tr.s-unfilled td.num{position:static; min-width:46px; font-size:12.5px}
+  :root[data-kind="xhs"] .go{padding:9px 18px; font-size:13.5px}
+}
 </style>
 </head>
 <body>
@@ -409,13 +554,13 @@ const STATES = [
 const LABEL = Object.fromEntries(STATES);
 
 /* 계약 구성 구간. xhs_watch.CONTRACT_TIERS 와 같은 키·같은 순서를 쓴다.
-   1천 미만 = 대표님 2026-10-19 「이제 1천미만도 섭외할꺼거든」 */
+   1천 미만 = 2026-10-19 추가(1천 미만도 섭외) */
 const TIERS = [['u1k', '1천 미만'], ['f1k', '1천 이상'], ['f10k', '1만 이상']];
 /* 일본 체험단(summary.kind === 'jp') — 같은 칸을 콘텐츠 종류로 읽는다. xhs_watch.JP_CONTRACT_TIERS 와 같은 키·같은 순서. */
 const JP_TIERS = [['u1k', '피드 사진+영상'], ['f1k', '릴스 3천 이상'], ['f10k', '릴스 1만 이상']];
 
-/* 일본 체험단 표 나눔 — 노션 쪽이 표 둘(릴스 · 피드)이라 광고주 화면도 표를 나눈다(2026-12-15 대표님
-   「릴스인지 피드인지 시트에는 나눠져있는데, 우리는안나눠져있어」). 순서 = 노션 쪽 그대로(릴스 → 피드).
+/* 일본 체험단 표 나눔 — 노션 쪽이 표 둘(릴스 · 피드)이라 광고주 화면도 표를 나눈다(2026-12-15).
+   순서 = 노션 쪽 그대로(릴스 → 피드).
    ⭐어느 표의 줄인가 = 열쇠 꼬리(`1:reel-1`·`1:feed-1`)가 먼저, 없으면 종류 값(jtype: feed → 피드 · r3k·r10k → 릴스),
      둘 다 없으면 「종류 확인 중」(자리 없음 · 줄이 있을 때만 나온다). 수집기 jp_row_names 와 같은 규칙.
    ⭐No. 는 그 표 안의 노션 번호 — 릴스 No.1 과 피드 No.1 이 같이 있다. 표 밖(방문 배너·막대 풍선말)에선 「피드 No.1」·「릴스 3천 이상 No.1」.
@@ -435,8 +580,8 @@ function jpTableOf(r){
   return t === 'feed' ? 'feed' : (t === 'r3k' || t === 'r10k') ? 'reel' : '';
 }
 
-/* 표 밖에서 줄을 부르는 이름 — 「피드 No.1」 · 「릴스 3천 이상 No.1」 · 「릴스 1만 이상 No.2」(2026-12-15 대표님
-   「누가 어떤 체험단인지 모르는게 아쉬운데」). 릴스인데 단계를 모르는 줄·미선정 칸 = 「릴스 No.3」. */
+/* 표 밖에서 줄을 부르는 이름 — 「피드 No.1」 · 「릴스 3천 이상 No.1」 · 「릴스 1만 이상 No.2」(2026-12-15 ·
+   누가 어떤 체험단인지 알 수 있게). 릴스인데 단계를 모르는 줄·미선정 칸 = 「릴스 No.3」. */
 function jpNoLabel(r){
   const g = jpTableOf(r);
   const tier = (g === 'reel' && Object.prototype.hasOwnProperty.call(JP_REEL_TIER, r.jtype)) ? JP_REEL_TIER[r.jtype][1] + ' ' : '';
@@ -586,7 +731,7 @@ function upcoming(rows, today, days){
   }).filter(Boolean).sort((a, b) => a.gap - b.gap || (cnum(a.r.no) || 0) - (cnum(b.r.no) || 0));
 }
 
-/* 방문인원 (2026-11-18 대표님 「방문인원 표시 되도록 패치해줘」) — 수집기 줄의 party(「2명」).
+/* 방문인원 (2026-11-18) — 수집기 줄의 party(「2명」).
    ⭐새 칸을 만들지 않고 방문 일시 옆에 「 · 2명」 · 1~99 명이 아니거나 숫자가 아니면 안 보인다(지어내지 않는다).
    ⛔규칙은 xhs_watch.party_text 와 같다. */
 function partyLabel(v){
@@ -674,11 +819,10 @@ function guideHtml(offer, hours){
   return items.length ? '<dl class="guide">' + items.join('') + '</dl>' : '';
 }
 
-/* 리뷰 링크 안내 — 2026-10-21 대표님 「이내용 우리 광고주가 보는 샤오홍슈 url에도 들어가있으면
-   좋지않을까? / 정리해서」. 「리뷰 보기」는 샤오홍슈 공유 링크라 일정 기간이 지나면 안 열릴 수 있다
+/* 리뷰 링크 안내 — 2026-10-21. 「리뷰 보기」는 샤오홍슈 공유 링크라 일정 기간이 지나면 안 열릴 수 있다
    → 리뷰가 올라오면 일찍 확인하시라는 안내.
    ⛔「게시물은 그대로 남아 있습니다」처럼 못 박지 않는다 — 인플루언서가 글을 지웠으면 틀린 안내가 된다
-     (수집기는 게시물이 살아 있는지 확인하지 않는다 · 10/21 감사 🟡 → 대표님 「추천대로 실행」).
+     (수집기는 게시물이 살아 있는지 확인하지 않는다).
    ⭐리뷰 링크가 하나라도 있을 때만 낸다 — 그 전엔 광고주가 할 일이 없는 안내다.
    ⛔기간 숫자(「45~90일」 등)를 쓰지 않는다 — 샤오홍슈 공식 근거를 못 찾았다(10/21 조사).
      숫자를 박으면 그보다 일찍 끊긴 광고주에게 틀린 안내가 된다.
@@ -808,7 +952,7 @@ function specHtml(contract, tiers, jp){
   return '<dl class="spec"><dt>계약 구성</dt><dd>' + items.join('') + '</dd></dl>';
 }
 
-/* 따종 리뷰 캡처 — 2026-10-24 대표님 「따종 리뷰 캡처본도 옆에 누르면 크게 보일수있게 할수있나?」.
+/* 따종 리뷰 캡처 — 2026-10-24. 리뷰 캡처를 「리뷰 보기」 옆에 두고 누르면 크게.
    ⭐**우리 보관함 공개 주소만** 그림으로 낸다: <SB_URL>/storage/v1/object/public/xhs-shots/dp/<16진 32자>.<webp|png|jpg>
      수집기가 같은 꼴만 rows 에 싣지만, 화면도 한 번 더 거른다 — 다른 주소(외부 사이트·다른 보관함·
      javascript:·따옴표 섞인 글자)는 그림도 칸도 안 생기고 화면이 지금 그대로다.
@@ -832,9 +976,8 @@ function shotHtml(u){
 /* 제공내역 — 인플루언서 바로 오른쪽 칸 (2026-11-02 · 2026-11-18 자리 옮김).
    그 줄 글이 먼저, 없으면 그 회차 안내. 다른 줄 값으로 메우지 않는다.
    취소·미선정·빈 자리는 나갈 일이 없어 글을 숨긴다.
-   ⭐칸은 그 회차에 글이 보일 사람이 한 명이라도 있으면 **늘** 낸다(다 같아도) — 2026-11-18 대표님
-     「하단에 이름옆에 카테고리 만들어서 뜨면 어때?」 · 「기존 제공내역 빼고 … 개별로 제공내역 다 표시 되는게
-     나을꺼같아 모든업체들이 다」. 그래서 회차 안내 상자의 제공내역 줄은 이 칸이 있을 때 뺀다(roundBody). */
+   ⭐칸은 그 회차에 글이 보일 사람이 한 명이라도 있으면 **늘** 낸다(다 같아도) — 2026-11-18 · 모든 업체가
+     사람마다 제공내역을 표에 보인다. 그래서 회차 안내 상자의 제공내역 줄은 이 칸이 있을 때 뺀다(roundBody). */
 function offerOfRow(r, round){
   if (r.status === 'cancelled' || r.status === 'unfilled' || r.status === 'empty') return '';
   return offerTrim(r.meal) || offerTrim(round && round.offer);
@@ -909,7 +1052,7 @@ function roundBody(round, rows, s, jp){
   if (groups) return jpRoundBody(round, groups, padded, s, contract);
   // ⭐안내는 **그 회차 것**이다 (2026-09-18). 회차마다 제공 조건이 달라서
   //   맨 위에 한 벌로 내면 어느 회차 이야기인지 광고주가 알 수 없다.
-  // ⭐제공내역은 표에 사람마다 나오면 상자에서 뺀다(2026-11-18 대표님 「기존 제공내역 빼고」) —
+  // ⭐제공내역은 표에 사람마다 나오면 상자에서 뺀다(2026-11-18) —
   //   사람 줄이 아직 없는 회차(모집 전·취소뿐)는 표에 나올 자리가 없어 상자에 남긴다. 방문가능 시간은 그대로.
   return guideHtml(hasOfferCol(padded, round) ? '' : round.offer, round.visit_hours)
     + '<div class="deal-top"><div class="score">'
@@ -1049,6 +1192,9 @@ function render(d){
 
   const jp = s.kind === 'jp';                      // 일본 체험단(인스타그램·틱톡) — 키가 없으면 지금 화면 글자 그대로
   document.title = d.name + (jp ? ' 일본 체험단 현황' : ' 샤오홍슈 체험단 현황');
+  // 샤오홍슈 화면 새 옷(2026-12-17) — <html data-kind="xhs"> 표식 안에서만 CSS 가 먹는다 · 일본 화면엔 표식 없음(12/15 판 그대로)
+  const root = document.documentElement;
+  if (root && root.setAttribute){ if (jp) root.removeAttribute('data-kind'); else root.setAttribute('data-kind', 'xhs'); }
   // 일본 체험단 = 따로 그린 화면(국기 · 새 배치 — jpPageHtml) · 샤오홍슈는 아래 글자 그대로
   if (jp){ document.getElementById('app').innerHTML = jpPageHtml(d, rows, rounds, s, multi, today); return; }
   document.getElementById('app').innerHTML = `
