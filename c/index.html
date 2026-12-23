@@ -516,6 +516,37 @@ body:has(.jpv){background:#FFFFFF}
 @supports (color:color-mix(in srgb,red 50%,transparent)){ :root[data-kind="xhs"] .go{box-shadow:0 4px 12px -5px color-mix(in srgb,var(--brand) 70%,transparent)} }
 :root[data-kind="xhs"] .go.alt{background:var(--surface); color:var(--ink-2); border:1px solid var(--line-2); box-shadow:none}
 
+/* 방문 확인 — 체험단이 다녀가면 매장이 누르는 단추(visitsHtml) · 누르기 전에 묻는 창(.vask)
+   ⛔.vask 는 display 를 직접 정해서 hidden 속성이 안 먹는다 — [hidden] 줄을 지우지 말 것. */
+:root[data-kind="xhs"] .vc{background:var(--surface); border:2px solid var(--done); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:15px 18px 8px}
+:root[data-kind="xhs"] .vc-h{font-size:16px; font-weight:800; color:var(--ink)}
+:root[data-kind="xhs"] .vc-p{margin:2px 0 8px; font-size:13.5px; color:var(--ink-2)}
+:root[data-kind="xhs"] .vc-l{list-style:none; margin:0; padding:0}
+:root[data-kind="xhs"] .vc-l li{display:flex; align-items:center; gap:12px; min-height:64px; padding:10px 0; border-top:1px solid var(--line)}
+:root[data-kind="xhs"] .vc-n{flex:1 1 0; min-width:0; overflow-wrap:anywhere}
+:root[data-kind="xhs"] .vc-n b{display:block; font-size:15.5px; font-weight:700; color:var(--ink)}
+:root[data-kind="xhs"] .vc-n span{font-size:13.5px; color:var(--ink-2)}
+:root[data-kind="xhs"] .vc-s{flex:0 1 auto; max-width:56%; text-align:right; font-size:13.5px; line-height:1.45; color:var(--ink-2); word-break:keep-all}
+:root[data-kind="xhs"] .vc-s.ok{color:var(--done); font-weight:700}
+:root[data-kind="xhs"] .vc-b{flex:none; min-height:46px; padding:0 20px; border:0; border-radius:12px; background:#0B7A5C; color:#fff;
+  font:inherit; font-size:15px; font-weight:800; cursor:pointer}
+:root[data-kind="xhs"] .vask{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
+  padding:20px; background:rgba(0,0,0,.55)}
+:root[data-kind="xhs"] .vask[hidden]{display:none}
+:root[data-kind="xhs"] .vask-c{width:100%; max-width:340px; padding:22px 20px 18px; border-radius:18px; background:var(--surface); color:var(--ink)}
+:root[data-kind="xhs"] .vask-t{font-size:18px; font-weight:800; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere}
+:root[data-kind="xhs"] .vask-d{margin-top:6px; font-size:14.5px; line-height:1.55; color:var(--ink-2)}
+:root[data-kind="xhs"] .vask-e{margin-top:10px; font-size:14px; font-weight:700; color:var(--brand-ink)}
+:root[data-kind="xhs"] .vask-e:empty{display:none}
+:root[data-kind="xhs"] .vask-f{display:flex; gap:8px; margin-top:18px}
+:root[data-kind="xhs"] .vask-f button{flex:1 1 0; min-height:50px; padding:0 8px; border:1px solid var(--line-2); border-radius:12px;
+  background:var(--surface); color:var(--ink); font:inherit; font-size:15px; font-weight:700; cursor:pointer}
+:root[data-kind="xhs"] .vask-f .vask-y{flex:1.5 1 0; border-color:#0B7A5C; background:#0B7A5C; color:#fff}
+:root[data-kind="xhs"] .vask-f button:disabled{opacity:.6; cursor:default}
+:root[data-kind="xhs"] .vc-b:focus-visible,
+:root[data-kind="xhs"] .vask-f button:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
+
 @media (max-width:680px){
   :root[data-kind="xhs"] .who h1{font-size:22px}
   :root[data-kind="xhs"] .soon{padding:14px 15px 10px}
@@ -1195,6 +1226,173 @@ function bindShots(){
   });
 }
 
+/* 방문 확인 — 체험단이 다녀간 뒤 매장이 누르는 단추.
+   ⭐현황 표와 따로 읽는다. 못 읽으면 이 상자만 안 보이고 나머지 화면은 그대로다.
+   ⭐누르면 서버가 그 자리에서 처리하고, 처리 뒤에 다시 읽은 줄을 돌려준다. 화면은 그 줄의 상태(s)만 믿는다 —
+     confirmed 로 돌아왔을 때만 「방문 확인 완료」다. 안 됐으면 다시 누르면 된다(이미 된 것은 또 처리되지 않는다).
+   ⭐누를 수 있는 때는 서버가 정해 준다(s · next) — 기기 시계로 따지지 않는다.
+   ⭐시각은 늘 한국 시각으로 적는다(기기 시간대와 상관없이). */
+const VISIT_STATES = ['before', 'open', 'confirmed', 'late', 'ask'];
+let vcToken = '', vcList = [], vcSeq = 0, vcMiss = 0, vcTimer = 0, vcBox = null;
+let vask = null, vaskRow = null, vaskBusy = false, vaskLost = false;   // vaskLost = 눌렀는데 됐는지 못 읽었다
+
+function visitList(d){
+  return (Array.isArray(d) ? d : []).filter(x => x && typeof x.name === 'string' && x.name.trim()
+    && /^[0-9a-f]{32}$/.test(x.v) && VISIT_STATES.includes(x.s) && !isNaN(Date.parse(x.at)));
+}
+
+function visitWhen(at, now){
+  const kst = ms => new Date(ms + 9 * 3600000);        // 한국 시각을 UTC 칸에 옮겨 담아 읽는다
+  const a = kst(Date.parse(at)), gap = Math.floor(a / 86400000) - Math.floor(kst(now) / 86400000);
+  const time = String(a.getUTCHours()).padStart(2, '0') + ':' + String(a.getUTCMinutes()).padStart(2, '0');
+  const day = gap === 0 ? '오늘' : gap === -1 ? '어제' : (a.getUTCMonth() + 1) + '/' + a.getUTCDate();
+  return { time, label: day + ' ' + time };
+}
+
+function visitLine(x, now){
+  const p = partyLabel(x.party);
+  return visitWhen(x.at, now).label + (p ? ' · ' + p : '');
+}
+
+function visitsHtml(list, now){
+  if (!list.length) return '';
+  const side = x => x.s === 'open' ? '<button type="button" class="vc-b" data-visit="' + esc(x.v) + '" aria-label="'
+      + esc(x.name) + '님 방문 확인">방문 확인</button>'
+    : x.s === 'before' ? '<span class="vc-s">' + visitWhen(x.at, now).time + '부터 누를 수 있어요</span>'
+    : x.s === 'confirmed' ? '<span class="vc-s ok">방문 확인 완료</span>'
+    : '<span class="vc-s">' + (x.s === 'ask' ? '화면에서 누를 수 없는 예약이에요' : '시간이 지났어요') + '. 카톡방에 말씀해 주세요</span>';
+  return '<div class="vc-h">방문 확인</div><p class="vc-p">체험단이 오셨으면 눌러 주세요</p><ul class="vc-l">'
+    + list.map(x => '<li><div class="vc-n"><b>' + esc(x.name) + '</b><span>' + esc(visitLine(x, now)) + '</span></div>'
+        + side(x) + '</li>').join('') + '</ul>';
+}
+
+function visitCall(args){
+  const go = fetch(SB_URL + '/functions/v1/visit-check', {
+    method: 'POST',
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args)
+  }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  return Promise.race([go, new Promise((_, no) => setTimeout(() => no(new Error('응답 없음')), 25000))]);   // 응답이 없으면 놓아 준다 — 창이 갇히지 않게
+}
+
+function paintVisits(){
+  const head = document.querySelector('#app .head');
+  if (!head) return;
+  const html = visitsHtml(vcList, Date.now());
+  if (!html){ if (vcBox){ vcBox.remove(); vcBox = null; } return; }
+  if (!vcBox){
+    vcBox = document.createElement('section');
+    vcBox.className = 'vc';
+    vcBox.setAttribute('aria-label', '방문 확인');
+    vcBox.setAttribute('aria-live', 'polite');
+    head.insertAdjacentElement('afterend', vcBox);
+  }
+  if (vcBox.vcHtml === html) return;                   // 달라진 것이 없으면 그대로 둔다(초점이 안 날아가게)
+  vcBox.vcHtml = html;
+  vcBox.innerHTML = html;
+}
+
+/* 읽어서 그린다 → 읽었나. v 를 주면 그 줄을 누른 뒤에 읽는다. 늦게 온 옛 답은 버린다.
+   못 읽으면 앞서 읽은 것을 그대로 두되, 이어서 세 번 못 읽으면 치운다(서버 함수를 지운 뒤 옛 단추가 남지 않게). */
+async function loadVisits(v){
+  const my = ++vcSeq;
+  let d = null;
+  clearTimeout(vcTimer);
+  try{ d = await visitCall(v ? { t: vcToken, v } : { t: vcToken }); }catch(e){ /* 상자만 그대로 — 화면은 멈추지 않는다 */ }
+  if (my !== vcSeq) return false;
+  vcMiss = d ? 0 : vcMiss + 1;
+  if (d || vcMiss > 2){ vcList = visitList(d && d.list); paintVisits(); }
+  vcTimer = setTimeout(tickVisits, d && d.next > 0 ? d.next : 60000);
+  return !!d;
+}
+
+function tickVisits(){
+  if (document.hidden || vaskBusy) vcTimer = setTimeout(tickVisits, 60000);
+  else loadVisits();
+}
+
+function openVisit(v){
+  const row = vcList.find(x => x.v === v && x.s === 'open');
+  if (!row) return;
+  if (!vask){
+    vask = document.createElement('div');
+    vask.className = 'vask';
+    vask.setAttribute('role', 'dialog');
+    vask.setAttribute('aria-modal', 'true');
+    vask.setAttribute('aria-labelledby', 'vask-t');
+    vask.innerHTML = '<div class="vask-c"><div class="vask-t" id="vask-t"></div><div class="vask-d"></div>'
+      + '<div class="vask-e" role="alert"></div><div class="vask-f"><button type="button" class="vask-n">닫기</button>'
+      + '<button type="button" class="vask-y">방문하셨어요</button></div></div>';
+    document.body.appendChild(vask);
+  }
+  vaskRow = row;
+  vaskLost = false;
+  vask.querySelector('.vask-t').textContent = row.name + '님, 방문하셨나요?';
+  vask.querySelector('.vask-d').innerHTML = esc(visitLine(row, Date.now())) + '<br>누른 뒤에는 취소할 수 없어요.';
+  busyVisit(false, '');
+  vask.hidden = false;
+  document.documentElement.style.overflow = 'hidden';
+  vask.querySelector('.vask-n').focus();
+}
+
+function busyVisit(on, msg){
+  vaskBusy = on;
+  vask.querySelectorAll('button').forEach(b => { b.disabled = on; });
+  vask.querySelector('.vask-y').textContent = on ? '처리하는 중…' : vaskLost ? '다시 확인' : '방문하셨어요';
+  vask.querySelector('.vask-e').textContent = msg;
+}
+
+function closeVisit(){
+  if (!vask || vask.hidden || vaskBusy) return;
+  vask.hidden = true;
+  document.documentElement.style.overflow = '';
+  const b = vaskRow && document.querySelector('.vc-b[data-visit="' + vaskRow.v + '"]');
+  vaskRow = null;
+  if (b) b.focus();
+}
+
+async function sendVisit(){
+  if (!vaskRow || vaskBusy) return;
+  const v = vaskRow.v;
+  busyVisit(true, '');
+  const ok = (!vaskLost && await loadVisits(v)) || await loadVisits();   // 답이 끊겼으면 또 누르지 않고 처리됐는지만 묻는다
+  vaskLost = !ok;
+  const left = vcList.find(x => x.v === v), s = left ? left.s : '';
+  busyVisit(false, '');
+  if (ok && s === 'confirmed'){ closeVisit(); return; }   // 처리된 것을 읽었을 때만 말없이 닫는다
+  const again = !ok || s === 'open';
+  busyVisit(false, !ok ? '처리됐는지 아직 몰라요. 잠시 뒤 「다시 확인」을 눌러 주세요.'
+    : s === 'open' ? '아직 처리되지 않았어요. 다시 눌러 주세요. 계속 안 되면 카톡방에 말씀해 주세요.'
+    : s === 'late' ? '시간이 지나 처리되지 않았어요. 카톡방에 말씀해 주세요.'
+    : s === 'ask' ? '화면에서 누를 수 없는 예약이에요. 카톡방에 말씀해 주세요.'
+    : '예약이 바뀌었거나 시간이 지났어요. 닫고 다시 확인해 주세요.');
+  if (!again) vask.querySelector('.vask-y').disabled = true;   // 다시 눌러도 안 되는 창이다
+}
+
+function bindVisits(){
+  if (bindVisits.done) return;
+  bindVisits.done = true;
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const b = t.closest('.vc-b');
+    if (b) openVisit(b.getAttribute('data-visit'));
+    else if (t.closest('.vask-y')) sendVisit();
+    else if (vask && (t === vask || t.closest('.vask-n'))) closeVisit();
+  });
+  document.addEventListener('keydown', e => {
+    if (!vask || vask.hidden) return;
+    if (e.key === 'Escape' || e.key === 'Esc'){ e.preventDefault(); closeVisit(); }
+    else if (e.key === 'Tab'){                         // 열린 동안 초점은 단추 둘 사이에만
+      e.preventDefault();
+      const n = vask.querySelector('.vask-n');
+      (document.activeElement === n ? vask.querySelector('.vask-y') : n).focus();
+    }
+  });
+  // 화면을 다시 켜면 바로 새로 읽는다
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !vaskBusy) loadVisits(); });
+}
+
 function render(d){
   const s = d.summary || {};
   const rows = d.rows || [];
@@ -1249,6 +1447,7 @@ async function boot(){
     const d = await r.json();
     if (!d || !d.name){ fail('주소가 올바르지 않거나 캠페인이 종료되었습니다.'); return; }
     render(d);
+    if ((d.summary || {}).kind !== 'jp'){ vcToken = t; bindVisits(); loadVisits(); }   // 방문 확인 — 기다리지 않는다
   }catch(e){
     fail('일시적으로 불러오지 못했습니다. 잠시 후 새로고침해 주세요.');
   }
