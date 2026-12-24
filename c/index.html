@@ -531,6 +531,9 @@ body:has(.jpv){background:#FFFFFF}
 :root[data-kind="xhs"] .vc-s.ok{color:var(--done); font-weight:700}
 :root[data-kind="xhs"] .vc-b{flex:none; min-height:46px; padding:0 20px; border:0; border-radius:12px; background:#0B7A5C; color:#fff;
   font:inherit; font-size:15px; font-weight:800; cursor:pointer}
+:root[data-kind="xhs"] .vc-r{flex:none; max-width:56%; display:flex; flex-direction:column; align-items:stretch; gap:8px}
+:root[data-kind="xhs"] .vc-r .vc-s{max-width:none}
+:root[data-kind="xhs"] .vc-b.sub{padding:0 14px; border:1px solid var(--line-2); background:var(--surface); color:var(--ink); font-size:14px; font-weight:700}
 :root[data-kind="xhs"] .vask{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
   padding:20px; background:rgba(0,0,0,.55)}
 :root[data-kind="xhs"] .vask[hidden]{display:none}
@@ -1231,10 +1234,19 @@ function bindShots(){
    ⭐누르면 서버가 그 자리에서 처리하고, 처리 뒤에 다시 읽은 줄을 돌려준다. 화면은 그 줄의 상태(s)만 믿는다 —
      confirmed 로 돌아왔을 때만 「방문 확인 완료」다. 안 됐으면 다시 누르면 된다(이미 된 것은 또 처리되지 않는다).
    ⭐누를 수 있는 때는 서버가 정해 준다(s · next) — 기기 시계로 따지지 않는다.
-   ⭐시각은 늘 한국 시각으로 적는다(기기 시간대와 상관없이). */
+   ⭐시각은 늘 한국 시각으로 적는다(기기 시간대와 상관없이).
+   ⭐「아직 안 오셨어요」(absent)는 담당자에게 알리기만 한다. 알린 줄(n=told)에는 「취소」(back)만 보이고, 취소하면 「방문 확인」이 돌아온다. */
 const VISIT_STATES = ['before', 'open', 'confirmed', 'late', 'ask'];
 let vcToken = '', vcList = [], vcSeq = 0, vcMiss = 0, vcTimer = 0, vcBox = null;
-let vask = null, vaskRow = null, vaskBusy = false, vaskLost = false;   // vaskLost = 눌렀는데 됐는지 못 읽었다
+let vask = null, vaskRow = null, vaskAct = 'v', vaskBusy = false, vaskLost = false;   // vaskLost = 눌렀는데 됐는지 못 읽었다
+const VASK = {                                         // 무엇을 누르나 → 제목 · 설명 · 단추 · 열 수 있는 줄 · 된 줄
+  v: { t: '님, 방문하셨나요?', d: '누른 뒤에는 취소할 수 없어요.', y: '방문하셨어요',
+    can: x => x.s === 'open' && x.n !== 'told', done: x => x.s === 'confirmed' },
+  absent: { t: '님, 아직 안 오셨나요?', d: '담당자에게 알려 드려요. 누른 뒤에도 취소할 수 있어요.', y: '담당자에게 알리기',
+    can: x => x.s === 'open' && x.n === 'can', done: x => x.n === 'told' || x.s === 'confirmed' },
+  back: { t: '님을 받으시나요?', d: "안 오셨다고 알린 것을 취소해요. '방문 확인' 버튼이 다시 보여요.", y: '네, 받을게요',
+    can: x => x.s === 'open' && x.n === 'told', done: x => x.n === 'can' || x.s === 'confirmed' }
+};
 
 function visitList(d){
   return (Array.isArray(d) ? d : []).filter(x => x && typeof x.name === 'string' && x.name.trim()
@@ -1256,8 +1268,11 @@ function visitLine(x, now){
 
 function visitsHtml(list, now){
   if (!list.length) return '';
-  const side = x => x.s === 'open' ? '<button type="button" class="vc-b" data-visit="' + esc(x.v) + '" aria-label="'
-      + esc(x.name) + '님 방문 확인">방문 확인</button>'
+  const btn = (x, act, label) => '<button type="button" class="vc-b' + (act === 'v' ? '' : ' sub') + '" data-visit="' + esc(x.v)
+    + '" data-act="' + act + '" aria-label="' + esc(x.name) + '님 ' + label + '">' + label + '</button>';
+  const side = x => x.s === 'open' ? (x.n === 'told' ? '<div class="vc-r"><span class="vc-s">안 오셨다고 알렸어요</span>' + btn(x, 'back', '취소') + '</div>'
+      : x.n === 'can' ? '<div class="vc-r">' + btn(x, 'v', '방문 확인') + btn(x, 'absent', '아직 안 오셨어요') + '</div>'
+      : btn(x, 'v', '방문 확인'))
     : x.s === 'before' ? '<span class="vc-s">' + visitWhen(x.at, now).time + '부터 누를 수 있어요</span>'
     : x.s === 'confirmed' ? '<span class="vc-s ok">방문 확인 완료</span>'
     : '<span class="vc-s">' + (x.s === 'ask' ? '화면에서 누를 수 없는 예약이에요' : '시간이 지났어요') + '. 카톡방에 말씀해 주세요</span>';
@@ -1292,13 +1307,13 @@ function paintVisits(){
   vcBox.innerHTML = html;
 }
 
-/* 읽어서 그린다 → 읽었나. v 를 주면 그 줄을 누른 뒤에 읽는다. 늦게 온 옛 답은 버린다.
+/* 읽어서 그린다 → 읽었나. press({v}·{absent}·{back})를 주면 그 줄을 누른 뒤에 읽는다. 늦게 온 옛 답은 버린다.
    못 읽으면 앞서 읽은 것을 그대로 두되, 이어서 세 번 못 읽으면 치운다(서버 함수를 지운 뒤 옛 단추가 남지 않게). */
-async function loadVisits(v){
+async function loadVisits(press){
   const my = ++vcSeq;
   let d = null;
   clearTimeout(vcTimer);
-  try{ d = await visitCall(v ? { t: vcToken, v } : { t: vcToken }); }catch(e){ /* 상자만 그대로 — 화면은 멈추지 않는다 */ }
+  try{ d = await visitCall(Object.assign({ t: vcToken }, press)); }catch(e){ /* 상자만 그대로 — 화면은 멈추지 않는다 */ }
   if (my !== vcSeq) return false;
   vcMiss = d ? 0 : vcMiss + 1;
   if (d || vcMiss > 2){ vcList = visitList(d && d.list); paintVisits(); }
@@ -1311,8 +1326,8 @@ function tickVisits(){
   else loadVisits();
 }
 
-function openVisit(v){
-  const row = vcList.find(x => x.v === v && x.s === 'open');
+function openVisit(v, act){
+  const row = VASK[act] && vcList.find(x => x.v === v && VASK[act].can(x));
   if (!row) return;
   if (!vask){
     vask = document.createElement('div');
@@ -1322,13 +1337,14 @@ function openVisit(v){
     vask.setAttribute('aria-labelledby', 'vask-t');
     vask.innerHTML = '<div class="vask-c"><div class="vask-t" id="vask-t"></div><div class="vask-d"></div>'
       + '<div class="vask-e" role="alert"></div><div class="vask-f"><button type="button" class="vask-n">닫기</button>'
-      + '<button type="button" class="vask-y">방문하셨어요</button></div></div>';
+      + '<button type="button" class="vask-y"></button></div></div>';
     document.body.appendChild(vask);
   }
   vaskRow = row;
+  vaskAct = act;
   vaskLost = false;
-  vask.querySelector('.vask-t').textContent = row.name + '님, 방문하셨나요?';
-  vask.querySelector('.vask-d').innerHTML = esc(visitLine(row, Date.now())) + '<br>누른 뒤에는 취소할 수 없어요.';
+  vask.querySelector('.vask-t').textContent = row.name + VASK[act].t;
+  vask.querySelector('.vask-d').innerHTML = esc(visitLine(row, Date.now())) + '<br>' + VASK[act].d;
   busyVisit(false, '');
   vask.hidden = false;
   document.documentElement.style.overflow = 'hidden';
@@ -1338,7 +1354,7 @@ function openVisit(v){
 function busyVisit(on, msg){
   vaskBusy = on;
   vask.querySelectorAll('button').forEach(b => { b.disabled = on; });
-  vask.querySelector('.vask-y').textContent = on ? '처리하는 중…' : vaskLost ? '다시 확인' : '방문하셨어요';
+  vask.querySelector('.vask-y').textContent = on ? '처리하는 중…' : vaskLost ? '다시 확인' : VASK[vaskAct].y;
   vask.querySelector('.vask-e').textContent = msg;
 }
 
@@ -1355,11 +1371,11 @@ async function sendVisit(){
   if (!vaskRow || vaskBusy) return;
   const v = vaskRow.v;
   busyVisit(true, '');
-  const ok = (!vaskLost && await loadVisits(v)) || await loadVisits();   // 답이 끊겼으면 또 누르지 않고 처리됐는지만 묻는다
+  const ok = (!vaskLost && await loadVisits({ [vaskAct]: v })) || await loadVisits();   // 답이 끊겼으면 또 누르지 않고 처리됐는지만 묻는다
   vaskLost = !ok;
   const left = vcList.find(x => x.v === v), s = left ? left.s : '';
   busyVisit(false, '');
-  if (ok && s === 'confirmed'){ closeVisit(); return; }   // 처리된 것을 읽었을 때만 말없이 닫는다
+  if (ok && left && VASK[vaskAct].done(left)){ closeVisit(); return; }   // 처리된 것을 읽었을 때만 말없이 닫는다
   const again = !ok || s === 'open';
   busyVisit(false, !ok ? '처리됐는지 아직 몰라요. 잠시 뒤 「다시 확인」을 눌러 주세요.'
     : s === 'open' ? '아직 처리되지 않았어요. 다시 눌러 주세요. 계속 안 되면 카톡방에 말씀해 주세요.'
@@ -1376,7 +1392,7 @@ function bindVisits(){
     const t = e.target;
     if (!t || !t.closest) return;
     const b = t.closest('.vc-b');
-    if (b) openVisit(b.getAttribute('data-visit'));
+    if (b) openVisit(b.getAttribute('data-visit'), b.getAttribute('data-act'));
     else if (t.closest('.vask-y')) sendVisit();
     else if (vask && (t === vask || t.closest('.vask-n'))) closeVisit();
   });
