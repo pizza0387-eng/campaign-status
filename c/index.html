@@ -1235,9 +1235,10 @@ function bindShots(){
      confirmed 로 돌아왔을 때만 「방문 확인 완료」다. 안 됐으면 다시 누르면 된다(이미 된 것은 또 처리되지 않는다).
    ⭐누를 수 있는 때는 서버가 정해 준다(s · next) — 기기 시계로 따지지 않는다.
    ⭐시각은 늘 한국 시각으로 적는다(기기 시간대와 상관없이).
+   ⭐우리가 여는 주소에는 &by=us(시험은 &by=test)가 붙는다 — 누를 때만 같이 보내 알림의 「누른 곳」을 가린다. 매장 주소에는 없다.
    ⭐「아직 안 오셨어요」(absent)는 담당자에게 알리기만 한다. 알린 줄(n=told)에는 「취소」(back)만 보이고, 취소하면 「방문 확인」이 돌아온다. */
 const VISIT_STATES = ['before', 'open', 'confirmed', 'late', 'ask'];
-let vcToken = '', vcList = [], vcSeq = 0, vcMiss = 0, vcTimer = 0, vcBox = null;
+let vcToken = '', vcBy, vcList = [], vcSeq = 0, vcMiss = 0, vcTimer = 0, vcBox = null;
 let vask = null, vaskRow = null, vaskAct = 'v', vaskBusy = false, vaskLost = false;   // vaskLost = 눌렀는데 됐는지 못 읽었다
 const VASK = {                                         // 무엇을 누르나 → 제목 · 설명 · 단추 · 열 수 있는 줄 · 된 줄
   v: { t: '님, 방문하셨나요?', d: '누른 뒤에는 취소할 수 없어요.', y: '방문하셨어요',
@@ -1371,7 +1372,7 @@ async function sendVisit(){
   if (!vaskRow || vaskBusy) return;
   const v = vaskRow.v;
   busyVisit(true, '');
-  const ok = (!vaskLost && await loadVisits({ [vaskAct]: v })) || await loadVisits();   // 답이 끊겼으면 또 누르지 않고 처리됐는지만 묻는다
+  const ok = (!vaskLost && await loadVisits({ [vaskAct]: v, by: vcBy })) || await loadVisits();   // 답이 끊겼으면 또 누르지 않고 처리됐는지만 묻는다
   vaskLost = !ok;
   const left = vcList.find(x => x.v === v), s = left ? left.s : '';
   busyVisit(false, '');
@@ -1451,7 +1452,7 @@ async function boot(){
   bindShots();                                     // 따종 캡처 누르기·오류 — 그리기 전에 건다
   // 로컬 미리보기(--open)는 데이터를 심어 두고 열린다 — 네트워크를 타지 않는다
   if (window.__XHS_PRELOAD__){ render(window.__XHS_PRELOAD__); return; }
-  const t = new URLSearchParams(location.hash.slice(1)).get('t');
+  const q = new URLSearchParams(location.hash.slice(1)), t = q.get('t');
   if (!t){ fail('주소가 올바르지 않습니다. 전달받은 링크를 다시 확인해 주세요.'); return; }
   try{
     const r = await fetch(SB_URL + '/rest/v1/rpc/xhs_page', {
@@ -1463,7 +1464,7 @@ async function boot(){
     const d = await r.json();
     if (!d || !d.name){ fail('주소가 올바르지 않거나 캠페인이 종료되었습니다.'); return; }
     render(d);
-    if ((d.summary || {}).kind !== 'jp'){ vcToken = t; bindVisits(); loadVisits(); }   // 방문 확인 — 기다리지 않는다
+    if ((d.summary || {}).kind !== 'jp'){ vcToken = t; vcBy = q.get('by') || undefined; bindVisits(); loadVisits(); }   // 방문 확인 — 기다리지 않는다
   }catch(e){
     fail('일시적으로 불러오지 못했습니다. 잠시 후 새로고침해 주세요.');
   }
