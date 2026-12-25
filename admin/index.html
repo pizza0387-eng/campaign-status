@@ -184,6 +184,12 @@ summary:focus-visible{outline:2px solid var(--brand); outline-offset:3px; border
 .roster > summary{font-size:12.5px}
 .roster .hint{font-size:11.5px; color:var(--ink-3); font-weight:500}
 .roster-tip{font-size:11.5px; color:var(--ink-3); margin:7px 0 5px}
+/* 골라 보기 — 명단 표 위 단추 줄(pickRoster) */
+.roster-pick{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 7px}
+.roster-pick button{background:transparent; color:var(--ink-2); border-color:var(--line-2); padding:5px 11px;
+  font-size:12.5px; border-radius:999px}
+.roster-pick button:hover{filter:none; color:var(--ink); border-color:var(--ink-3)}
+.roster-pick button[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:var(--surface)}
 .roster-wrap{overflow-x:auto}
 .roster-t{border-collapse:collapse; width:100%; font-size:12px}
 .roster-t th{font-size:11px; color:var(--ink-3); font-weight:600; text-align:left; padding:4px 7px;
@@ -637,6 +643,27 @@ function rowSourceName(row, byN){
 }
 const ROSTER_STATE = { uploaded:'리뷰 완료', visited:'리뷰 대기', scheduled:'방문 예정',
                        recruited:'일정 미정', cancelled:'취소' };
+// 골라 보기(2026-12-25) — 누른 상태의 줄만 보인다. 여러 개 같이 · 하나도 안 고르면 전체. 광고주 화면 PICKS 와 같은 셋
+const ROSTER_PICKS = [['scheduled', '방문 예정'], ['visited', '방문 완료'], ['uploaded', '리뷰 업로드 완료']];
+function rosterPickHtml(rows){
+  const n = k => rows.filter(r => r.status === k).length;
+  if (!ROSTER_PICKS.some(([k]) => n(k))) return '';
+  return `<div class="roster-pick" role="group" aria-label="명단 골라 보기">
+        <button type="button" data-pick="" aria-pressed="true" onclick="pickRoster(this)">전체</button>${ROSTER_PICKS.map(([k, label]) => `
+        <button type="button" data-pick="${k}" aria-pressed="false" onclick="pickRoster(this)"${n(k) ? '' : ' disabled'}>${label} <b>${n(k)}</b></button>`).join('')}
+      </div>`;
+}
+function pickRoster(btn){
+  const btns = [...btn.parentNode.querySelectorAll('button')], all = btns[0];
+  const set = (b, v) => b.setAttribute('aria-pressed', String(v));
+  if (btn === all) btns.forEach(b => set(b, false));
+  else set(btn, btn.getAttribute('aria-pressed') !== 'true');
+  const on = btns.slice(1).filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.pick);
+  set(all, !on.length);
+  btn.closest('.roster').querySelectorAll('td[data-st]').forEach(td => {
+    td.parentNode.hidden = on.length > 0 && !on.includes(td.dataset.st);
+  });
+}
 // 업체 카드 안 「명단 보기」(기본 접힘) — 회차(여럿일 때)·No.·아이디·방문·상태·출처. 사람 없는 빈 칸 줄은 뺀다
 function rosterHtml(rs, s){
   const rows = (s && Array.isArray(s.rows) ? s.rows : [])
@@ -650,11 +677,12 @@ function rosterHtml(rs, s){
   // 출처는 번호 바로 옆 — 폰(390px)에서 옆으로 밀지 않아도 「No.·출처」가 같이 보이게
   const body = list.map(({ r, n }) => `<tr>${multi ? `<td class="c">${n}회차</td>` : ''}<td class="c mono">${esc(r.no)}</td>`
     + `<td class="src">${esc(rowSourceName(r, byN))}</td>`
-    + `<td>${esc(r.id)}</td><td>${esc(r.visit)}</td><td>${esc(ROSTER_STATE[r.status] || '')}</td></tr>`).join('');
+    + `<td>${esc(r.id)}</td><td>${esc(r.visit)}</td><td data-st="${esc(r.status)}">${esc(ROSTER_STATE[r.status] || '')}</td></tr>`).join('');
   return `<details class="roster">
       <summary>명단 보기 <span class="hint">(내부용 — 광고주 화면엔 안 나감)</span></summary>
       <div class="roster-tip">No. 는 광고주 화면 번호와 같습니다 · 거래처에 일정을 물을 땐 아이디로 물어 주세요.<br>
         출처는 마지막 확인 기준입니다 — 노션 목록을 바꿨다면 다음 확인 뒤에 맞습니다.</div>
+      ${rosterPickHtml(rows)}
       <div class="roster-wrap"><table class="roster-t">
         <thead><tr>${multi ? '<th>회차</th>' : ''}<th>No.</th><th>출처</th><th>아이디</th><th>방문</th><th>상태</th></tr></thead>
         <tbody>${body}</tbody>

@@ -210,6 +210,19 @@ body{
   flex:none}
 .keys b{font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
 
+/* 골라 보기 — 명단 위 단추 줄(mountPicks · 2026-12-25). 누른 상태의 사람만 보인다.
+   ⛔줄(tr)은 폰에서, .jt 는 늘 display 를 직접 정해서 hidden 속성이 안 먹는다 — [hidden] 줄을 지우지 말 것. */
+.pick{display:flex; flex-wrap:wrap; gap:7px}
+.pick button{font:inherit; font-size:13px; font-weight:700; letter-spacing:-.01em; line-height:1.4; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:5px; padding:7px 13px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--line-2); background:var(--surface); color:var(--ink-2)}
+.pick button b{font-variant-numeric:tabular-nums}
+.pick button:hover{border-color:var(--ink-3); color:var(--ink)}
+.pick button[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:var(--surface)}
+.pick button:disabled{opacity:.45; cursor:default; border-color:var(--line-2); color:var(--ink-2)}
+.pick button:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
+tr[hidden],.jt[hidden]{display:none!important}
+
 /* ── 명단 ── */
 .list{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
   box-shadow:var(--shadow); overflow:hidden}
@@ -1448,10 +1461,54 @@ function fail(msg){
   document.getElementById('app').innerHTML = '<div class="state">' + esc(msg) + '</div>';
 }
 
+/* 골라 보기 — 명단 위 「전체 · 방문 예정 · 방문 완료 · 리뷰 업로드 완료」 (2026-12-25).
+   ⭐그려진 명단의 줄(tr.s-상태)을 숨기고 보이기만 한다 — 자료·숫자·막대는 그대로고, 새로 열면 늘 「전체」다.
+   ⭐여러 개를 같이 고를 수 있다. 하나도 안 고르면 「전체」. 섭외 완료(일정 미정)·취소·미선정 줄은 「전체」에서만 보인다.
+   ⭐회차마다 따로 고른다(회차 상자마다 한 줄). 일본 화면은 표가 둘이라 단추 한 줄이 두 표에 같이 먹고, 남은 줄이 없는 표는 숨긴다.
+   ⭐세 상태의 사람이 한 명도 없으면 단추 줄을 안 낸다. */
+const PICKS = [['scheduled', '방문 예정'], ['visited', '방문 완료'], ['uploaded', '리뷰 업로드 완료']];
+function mountPicks(){
+  document.querySelectorAll('#app .deal, #app .past-b').forEach(box => {
+    const first = box.querySelector('.jt, .scroll');
+    const rows = [...box.querySelectorAll('tbody tr')];
+    const count = k => rows.filter(r => r.classList.contains('s-' + k)).length;
+    if (!first || !PICKS.some(([k]) => count(k))) return;
+    const on = new Set(), bar = document.createElement('div');
+    bar.className = 'pick';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', '명단 골라 보기');
+    const show = () => {
+      rows.forEach(r => { r.hidden = on.size > 0 && ![...on].some(k => r.classList.contains('s-' + k)); });
+      box.querySelectorAll('.jt').forEach(t => { t.hidden = !t.querySelector('tbody tr:not([hidden])'); });
+      bar.querySelectorAll('button').forEach(b =>
+        b.setAttribute('aria-pressed', String(b.dataset.pick ? on.has(b.dataset.pick) : !on.size)));
+    };
+    [['', '전체'], ...PICKS].forEach(([k, label]) => {
+      const b = document.createElement('button'), n = k ? count(k) : 0;
+      b.type = 'button';
+      b.dataset.pick = k;
+      b.textContent = label;
+      if (k){
+        const c = document.createElement('b');
+        c.textContent = n;
+        b.appendChild(c);
+        b.disabled = !n;
+      }
+      b.addEventListener('click', () => {
+        if (!k) on.clear(); else if (!on.delete(k)) on.add(k);
+        show();
+      });
+      bar.appendChild(b);
+    });
+    first.before(bar);
+    show();
+  });
+}
+
 async function boot(){
   bindShots();                                     // 따종 캡처 누르기·오류 — 그리기 전에 건다
   // 로컬 미리보기(--open)는 데이터를 심어 두고 열린다 — 네트워크를 타지 않는다
-  if (window.__XHS_PRELOAD__){ render(window.__XHS_PRELOAD__); return; }
+  if (window.__XHS_PRELOAD__){ render(window.__XHS_PRELOAD__); mountPicks(); return; }
   const q = new URLSearchParams(location.hash.slice(1)), t = q.get('t');
   if (!t){ fail('주소가 올바르지 않습니다. 전달받은 링크를 다시 확인해 주세요.'); return; }
   try{
@@ -1464,6 +1521,7 @@ async function boot(){
     const d = await r.json();
     if (!d || !d.name){ fail('주소가 올바르지 않거나 캠페인이 종료되었습니다.'); return; }
     render(d);
+    try{ mountPicks(); }catch(e){}                 // 골라 보기가 안 되는 기기에서도 명단은 그대로 보인다
     if ((d.summary || {}).kind !== 'jp'){ vcToken = t; vcBy = q.get('by') || undefined; bindVisits(); loadVisits(); }   // 방문 확인 — 기다리지 않는다
   }catch(e){
     fail('일시적으로 불러오지 못했습니다. 잠시 후 새로고침해 주세요.');
