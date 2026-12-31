@@ -246,6 +246,8 @@ function cnt(list){
   c.sel = c.done + c.review + c.wait;
   return c;
 }
+// 12/31: 선정 = 취소한 분까지 센 처음 선정 인원 · 취소는 있을 때만 따로 적는다(sel = 취소 뺀 인원 — 추가 선정 표시는 그대로 sel 로 센다)
+const picked = (sel, cancel, unit) => `선정 ${sel + cancel}${unit}${cancel ? `, 취소 ${cancel}${unit}` : ''}`;
 function roundState(r){
   const c = cnt(r.members);
   if (c.wait) return 'live';
@@ -409,7 +411,7 @@ function round(g, r){
   return `
     <details class="rd${state === 'live' ? ' on' : ''}" data-state="${state}"${state !== 'end' && state !== 'zero' ? ' open' : ''}>
       <summary>${r.tag ? `<span class="rtag">${esc(r.tag)}</span>` : ''}<b>${esc(r.title)}</b>${pill}${per}
-        <span class="dim">${r.target != null ? `모집 ${r.target}명, ` : ''}선정 ${c.sel}명, 완료 ${c.done}명${c.review ? `, 검수 중 ${c.review}명` : ''}</span>${r.target != null && c.sel > r.target ? `<span class="plus">${c.sel - r.target}명 추가 선정</span>` : ''}</summary>
+        <span class="dim">${r.target != null ? `모집 ${r.target}명, ` : ''}${picked(c.sel, c.cancelled, '명')}, 완료 ${c.done}명${c.review ? `, 검수 중 ${c.review}명` : ''}</span>${r.target != null && c.sel > r.target ? `<span class="plus">${c.sel - r.target}명 추가 선정</span>` : ''}</summary>
       <div class="rd-b">
         <dl class="guide">${rows.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>
         ${r.members.length ? `<ul class="ml">${r.members.map((m, i) => row(m, i, r, g)).join('')}</ul>` : `<div class="ml-empty">${empty}</div>`}
@@ -473,7 +475,7 @@ function closedRow(r){
   const n = r.n || {sel:0, done:0, cancel:0};
   return `<li>${r.tag ? `<span class="rtag">${esc(r.tag)}</span>` : ''}<b>${esc(r.title)}</b>
     <span>${when ? `모집 ${when}, ` : ''}마감 ${md(r.deadline)}</span>
-    <span class="nums">${r.zero ? '선정 0명으로 마감' : `선정 ${n.sel}, 포스팅 완료 ${n.done}, 취소 ${n.cancel}`}</span></li>`;
+    <span class="nums">${r.zero ? '선정 0명으로 마감' : `${picked(n.sel, n.cancel, '')}, 포스팅 완료 ${n.done}`}</span></li>`;
 }
 
 function closedBlock(list){
